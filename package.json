@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "admin": "node --env-file-if-exists=.env.local scripts/admin.mjs",
-    "db:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/seed.mjs"
+    "db:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/seed.mjs",
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "dependencies": {
     "@fontsource/golos-text": "^5.3.1",

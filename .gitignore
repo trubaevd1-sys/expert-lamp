@@ -46,3 +46,7 @@ next-env.d.ts
 # local database (personal data — never commit)
 /data/
 !.env.example
+
+# статична збірка для GitHub Pages
+/.pages-build/
+/out/

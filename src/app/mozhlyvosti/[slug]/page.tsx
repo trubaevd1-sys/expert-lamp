@@ -11,6 +11,7 @@ import { TrackButton } from "@/components/TrackButton";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { IconAlert, IconArrow, IconCheck, IconExternal, IconShield } from "@/components/icons";
 import { BG } from "@/lib/colors";
+import { IS_STATIC } from "@/lib/site";
 
 export async function generateStaticParams() {
   return (await getOpportunities()).map((o) => ({ slug: o.slug }));
@@ -79,7 +80,7 @@ export default async function OpportunityPage({ params }: PageProps<"/mozhlyvost
               <span className="sr-only">(відкриється в новій вкладці)</span>
             </a>
             <SaveButton slug={o.slug} title={o.title} variant="full" />
-            <TrackButton slug={o.slug} />
+            {!IS_STATIC && <TrackButton slug={o.slug} />}
           </div>
         </div>
       </header>

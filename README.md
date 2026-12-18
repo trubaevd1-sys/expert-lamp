@@ -51,6 +51,16 @@ npm start          # http://localhost:3000
 - [ ] `NEXT_PUBLIC_LEGAL_*` — дані оператора; тексти `/umovy` і `/pryvatnist` перевіряє юрист
 - [ ] Адмін може увійти, а `/admin` закрита для інших
 
+## Статична версія на GitHub Pages
+
+Адреса: https://trubaevd1-sys.github.io/expert-lamp/ (гілка `gh-pages`). Там немає сервера, тому немає входу, кабінету й адмінки. Можливості беруться з JSON-файлів, а не з бази.
+
+```bash
+SITE_URL=https://trubaevd1-sys.github.io/expert-lamp npm run build:pages   # результат — у папці out/
+```
+
+Вміст `out/` відправ у гілку `gh-pages`. Щоб тимчасово сховати можливість, додай `EXCLUDE=її-slug`.
+
 ## Як додати нову можливість
 
 Найпростіше — в адмінці: `/admin/mozhlyvosti` → «Нова». Сайт оновиться одразу.

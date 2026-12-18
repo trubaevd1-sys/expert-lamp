@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { IS_STATIC } from "@/lib/site";
 import { Logo } from "./Logo";
 import { AccountButton } from "./AccountButton";
 import { IconBookmark, IconClose, IconHeart, IconMenu } from "./icons";
@@ -132,7 +133,7 @@ export function Header() {
             </span>
           </Link>
           <span className="hidden lg:inline-flex">
-            <AccountButton />
+            {!IS_STATIC && <AccountButton />}
           </span>
           <button
             ref={btnRef}
@@ -157,7 +158,7 @@ export function Header() {
           <Suspense fallback={<NavList active={null} mobile />}>
             <NavLinks mobile onNavigate={() => setOpen(false)} />
           </Suspense>
-          <AccountButton mobile onNavigate={() => setOpen(false)} />
+          {!IS_STATIC && <AccountButton mobile onNavigate={() => setOpen(false)} />}
           <p className="mt-8 max-w-xs text-base">
             Від першого кроку до власного результату. Каталог працює й без акаунта.
           </p>

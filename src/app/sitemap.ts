@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
 import { getDirections, getOpportunities } from "@/lib/data";
-import { SITE } from "@/lib/site";
+import { IS_STATIC, SITE } from "@/lib/site";
 import { GUIDES } from "@/lib/guides";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = SITE.url.replace(/\/$/, "");
-  const pages = ["", "/mozhlyvosti", "/napriamy", "/gaidy", "/pidtrymka", "/pro-proekt", "/umovy", "/pryvatnist"].map((p) => ({
+  const pages = ["", "/mozhlyvosti", "/napriamy", "/gaidy", "/pidtrymka", "/pro-proekt", ...(IS_STATIC ? [] : ["/umovy", "/pryvatnist"])].map((p) => ({
     url: `${base}${p}`,
     changeFrequency: "weekly" as const,
     priority: p === "" ? 1 : 0.8,
