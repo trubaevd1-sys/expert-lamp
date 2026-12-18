@@ -146,11 +146,11 @@ export default async function DirectionPage({ params }: PageProps<"/napriamy/[sl
       <nav aria-label="Інші напрями" className="container-page grid grid-cols-2 gap-4 pb-16">
         <Link href={`/napriamy/${prev.slug}`} className="group rounded-2xl border-2 border-ink p-4 hover:bg-paper">
           <span className="text-sm font-semibold text-graphite">← Попередній</span>
-          <span className="mt-1 block font-display text-lg font-black italic leading-tight md:text-xl">{prev.title}</span>
+          <span className="mt-1 block font-display text-base font-black italic leading-tight [overflow-wrap:anywhere] min-[400px]:text-lg md:text-xl">{prev.title}</span>
         </Link>
         <Link href={`/napriamy/${next.slug}`} className="group rounded-2xl border-2 border-ink p-4 text-right hover:bg-paper">
           <span className="text-sm font-semibold text-graphite">Наступний →</span>
-          <span className="mt-1 block font-display text-lg font-black italic leading-tight md:text-xl">{next.title}</span>
+          <span className="mt-1 block font-display text-base font-black italic leading-tight [overflow-wrap:anywhere] min-[400px]:text-lg md:text-xl">{next.title}</span>
         </Link>
       </nav>
     </>

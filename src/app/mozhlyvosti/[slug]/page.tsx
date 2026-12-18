@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/mozhlyvosti/[slug
     title: o.title,
     description: o.summary,
     alternates: { canonical: `/mozhlyvosti/${o.slug}` },
-    openGraph: { title: `${o.title} · WE МОЛОДЬ`, description: o.summary },
+    openGraph: { title: `${o.title} · WE МОЛОДЬ`, description: o.summary, images: ["/opengraph-image.png"] },
   };
 }
 

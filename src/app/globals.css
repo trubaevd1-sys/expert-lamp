@@ -72,6 +72,8 @@
     letter-spacing: -0.02em;
     line-height: 0.98;
     text-wrap: balance;
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
   p { text-wrap: pretty; }
   [hidden] { display: none !important; }

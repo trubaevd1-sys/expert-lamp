@@ -1,5 +1,15 @@
-const ot=require('opentype.js');const fs=require('fs');
-const f=ot.loadSync(process.env.FONT || __dirname+'/Montserrat-BlackItalic.ttf');
+/**
+ * Генератор логотипа WE МОЛОДЬ (brand/*.svg).
+ * Літери — контури Montserrat Black Italic (SIL OFL), геометрія підібрана накладанням на brand/logo-reference.jpg.
+ *
+ * Запуск:
+ *   npm i --no-save opentype.js@1
+ *   FONT=/шлях/до/Montserrat-BlackItalic.ttf node scripts/build-logo.mjs brand
+ */
+import ot from "opentype.js";
+import fs from "node:fs";
+
+const f=ot.loadSync(process.env.FONT || 'Montserrat-BlackItalic.ttf');
 const cfg={weCap:98,weLeft:204,weBase:210,weTrack:-7,mCap:61.5,mLeft:186,mBase:292,mWidth:420,skew:2,rot:-4,cx:350,cy:190};
 const plaque=[[193,94],[501,94],[456,221],[149,221]];
 const R=cfg.rot*Math.PI/180, cos=Math.cos(R), sin=Math.sin(R);
@@ -14,7 +24,6 @@ const we=word('WE',cfg.weCap,cfg.weLeft,cfg.weBase,cfg.weTrack), mo=word('МОЛ
 const pl=plaque.map(rot);
 function bbox(paths,polys){let xs=[],ys=[];paths.forEach(p=>{const b=p.getBoundingBox();xs.push(b.x1,b.x2);ys.push(b.y1,b.y2)});polys.forEach(q=>q.forEach(([x,y])=>{xs.push(x);ys.push(y)}));return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];}
 function svg(parts,box,pad,title,extra=''){const [x1,y1,x2,y2]=box;const ox=x1-pad,oy=y1-pad,w=x2-x1+2*pad,h=y2-y1+2*pad;
- const T=s=>s.replace(/(-?\d+\.?\d*)/g,m=>m);
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w.toFixed(1)} ${h.toFixed(1)}" role="img" aria-label="${title}"><title>${title}</title>${extra}<g transform="translate(${(-ox).toFixed(2)} ${(-oy).toFixed(2)})">${parts}</g></svg>\n`;}
 const poly=`<polygon fill="#D6FA52" points="${pl.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' ')}"/>`;
 const weD=we.toPathData(2), moD=mo.toPathData(2);
