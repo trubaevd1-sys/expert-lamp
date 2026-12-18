@@ -1,0 +1,224 @@
+@import "tailwindcss";
+
+/* ---------- Бренд-токени (див. brand/BRAND.md) ---------- */
+@theme {
+  --color-lime: #d6fa52;
+  --color-lime-deep: #c2ea2e;
+  --color-ink: #0a0a0a;
+  --color-paper: #f4f4ee;
+  --color-ember: #ff6a3d;
+  --color-sky: #5cc8ff;
+  --color-flamingo: #ff8fd8;
+  --color-graphite: #5e5e58;
+  --color-line: #e3e3da;
+
+  --font-display: "Montserrat", "Arial Black", sans-serif;
+  --font-sans: "Golos Text", system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-marquee: marquee 38s linear infinite;
+  --animate-rise: rise 0.7s var(--ease-out-soft) both;
+  --animate-wiggle: wiggle 0.5s var(--ease-out-soft);
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0); }
+    30% { transform: rotate(-8deg) scale(1.15); }
+    60% { transform: rotate(6deg) scale(1.1); }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-lime);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px var(--color-lime);
+    border-radius: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-lime);
+    box-shadow: 0 0 0 6px var(--color-ink);
+  }
+  h1, h2, h3, .display {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  /* Скошена плашка-маркер під словом у заголовку */
+  .mark {
+    position: relative;
+    display: inline-block;
+    padding: 0 0.18em 0 0.12em;
+    margin: 0 -0.04em;
+    z-index: 0;
+  }
+  .mark::before {
+    content: "";
+    position: absolute;
+    inset: 0.06em -0.04em 0.02em -0.02em;
+    background: var(--mark-color, var(--color-lime));
+    transform: skewX(-16deg) rotate(-1.5deg);
+    z-index: -1;
+  }
+
+  /* Головна кнопка: скошений лаймовий блок */
+  .btn-primary {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3.5rem;
+    padding: 0.9rem 1.9rem;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-style: italic;
+    font-size: 1.125rem;
+    color: var(--color-ink);
+    text-decoration: none;
+    transition: transform 0.2s var(--ease-out-soft);
+  }
+  .btn-primary::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-lime);
+    border: 2px solid var(--color-ink);
+    transform: skewX(-14deg);
+    box-shadow: 5px 5px 0 var(--color-ink);
+    transition: box-shadow 0.2s var(--ease-out-soft), transform 0.2s var(--ease-out-soft);
+  }
+  .btn-primary:hover::before { box-shadow: 8px 8px 0 var(--color-ink); }
+  .btn-primary:hover { transform: translate(-2px, -2px); }
+  .btn-primary:active { transform: translate(2px, 2px); }
+  .btn-primary:active::before { box-shadow: 1px 1px 0 var(--color-ink); }
+  .on-dark .btn-primary::before { border-color: var(--color-lime); box-shadow: 5px 5px 0 #fff; }
+  .on-dark .btn-primary:hover::before { box-shadow: 8px 8px 0 #fff; }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.7rem 1.3rem;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+  }
+  .btn-ghost:hover { background: var(--color-ink); color: #fff; }
+  .on-dark .btn-ghost:hover { background: var(--color-lime); color: var(--color-ink); border-color: var(--color-lime); }
+
+  /* Скошений нижній край секції */
+  .edge-skew { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3.5vw), 0 100%); padding-bottom: calc(3.5vw + 4rem); }
+  .edge-skew-top { clip-path: polygon(0 3.5vw, 100% 0, 100% 100%, 0 100%); padding-top: calc(3.5vw + 4rem); }
+
+  /* Маска-паралелограм для фото */
+  .mask-skew { clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
+
+  /* Мітки статусу */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .tag-skew {
+    display: inline-block;
+    padding: 0.15rem 0.7rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 900;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    transform: skewX(-12deg);
+  }
+  .tag-skew > span { display: inline-block; transform: skewX(12deg); }
+
+  .link-underline {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .link-underline:hover { text-decoration-color: var(--color-lime-deep); text-decoration-thickness: 4px; }
+
+  .container-page {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 768px) { .container-page { padding-inline: 2rem; } }
+
+  .dots {
+    background-image: radial-gradient(currentColor 1.4px, transparent 1.6px);
+    background-size: 14px 14px;
+  }
+  .stripes {
+    background-image: repeating-linear-gradient(-62deg, currentColor 0 3px, transparent 3px 14px);
+  }
+}
+
+/* Поява при прокрутці — чистий CSS. Де не підтримується, контент просто видно. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .marquee-track { animation: none !important; }
+}
