@@ -6,17 +6,17 @@ import { SavedList } from "@/components/SavedList";
 
 export const metadata: Metadata = {
   title: "Збережене",
-  description: "Можливості, які ти зберіг. Зберігаються тільки в цьому браузері, без реєстрації.",
+  description: "Твої збережені можливості. Працює без реєстрації, а з акаунтом — на всіх пристроях.",
   robots: { index: false },
 };
 
-export default function SavedPage() {
-  const items = getOpportunities().map(toCard);
+export default async function SavedPage() {
+  const items = (await getOpportunities()).map(toCard);
   return (
     <>
       <PageHead
         title={<>Твоє <span className="mark" style={{ ["--mark-color" as string]: "#fff" }}>збережене</span></>}
-        lead={<p>Без акаунта й паролів. Список живе тільки в цьому браузері — ми його не бачимо й нікуди не передаємо.</p>}
+        lead={<p>Без акаунта список живе тільки в цьому браузері, і ми його не бачимо. Увійдеш — він буде на всіх твоїх пристроях.</p>}
         color="bg-sky"
       />
       <div className="container-page py-12 md:py-16">

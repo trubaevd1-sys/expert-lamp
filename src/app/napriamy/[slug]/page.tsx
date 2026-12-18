@@ -33,7 +33,7 @@ export default async function DirectionPage({ params }: PageProps<"/napriamy/[sl
   const idx = all.findIndex((x) => x.slug === d.slug);
   const prev = all[(idx + all.length - 1) % all.length];
   const next = all[(idx + 1) % all.length];
-  const items = getOpportunitiesByDirection(d.slug).map(toCard);
+  const items = (await getOpportunitiesByDirection(d.slug)).map(toCard);
   const soon = d.status === "soon";
 
   return (

@@ -7,17 +7,18 @@ import { formatAge, formatDate, hostOf } from "@/lib/format";
 import { toCard } from "@/lib/cards";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SaveButton } from "@/components/SaveButton";
+import { TrackButton } from "@/components/TrackButton";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { IconAlert, IconArrow, IconCheck, IconExternal, IconShield } from "@/components/icons";
 import { BG } from "@/lib/colors";
 
-export function generateStaticParams() {
-  return getOpportunities().map((o) => ({ slug: o.slug }));
+export async function generateStaticParams() {
+  return (await getOpportunities()).map((o) => ({ slug: o.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/mozhlyvosti/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const o = getOpportunity(slug);
+  const o = await getOpportunity(slug);
   if (!o) return { title: "Не знайдено" };
   return {
     title: o.title,
@@ -38,11 +39,11 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 export default async function OpportunityPage({ params }: PageProps<"/mozhlyvosti/[slug]">) {
   const { slug } = await params;
-  const o = getOpportunity(slug);
+  const o = await getOpportunity(slug);
   if (!o) notFound();
 
   const mainDir = getDirection(o.directions[0])!;
-  const related = getOpportunities()
+  const related = (await getOpportunities())
     .filter((x) => x.slug !== o.slug && x.directions.some((d) => o.directions.includes(d)))
     .slice(0, 2)
     .map(toCard);
@@ -78,6 +79,7 @@ export default async function OpportunityPage({ params }: PageProps<"/mozhlyvost
               <span className="sr-only">(відкриється в новій вкладці)</span>
             </a>
             <SaveButton slug={o.slug} title={o.title} variant="full" />
+            <TrackButton slug={o.slug} />
           </div>
         </div>
       </header>

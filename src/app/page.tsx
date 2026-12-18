@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getDirections, getOpportunities, getOpportunitiesByDirection } from "@/lib/data";
+import { getDirections, getOpportunities } from "@/lib/data";
 import { toCard } from "@/lib/cards";
 import { HeroVisual } from "@/components/HeroVisual";
 import { Marquee } from "@/components/Marquee";
@@ -15,9 +15,10 @@ const PATH = [
   { n: "04", title: "Проєкт", text: "Грант оплачує реалізацію.", href: "/napriamy/granty", color: "bg-white" },
 ];
 
-export default function Home() {
+export default async function Home() {
   const directions = getDirections();
-  const cards = getOpportunities().map(toCard);
+  const opps = await getOpportunities();
+  const cards = opps.map(toCard);
 
   return (
     <>
@@ -59,7 +60,7 @@ export default function Home() {
             Усі можливості <IconArrow className="size-5" />
           </Link>
         </div>
-        <p className="mt-4 max-w-2xl text-graphite">Не відкладай: подача закривається швидше, ніж здається. Збережи те, що цікаво — ми запам’ятаємо в цьому браузері.</p>
+        <p className="mt-4 max-w-2xl text-graphite">Не відкладай: подача закривається швидше, ніж здається. Збережи те, що цікаво, і повернись, коли зручно.</p>
         <div className="mt-10">
           <Deadlines items={cards} />
         </div>
@@ -77,7 +78,7 @@ export default function Home() {
           <ul className="mt-10 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
             {directions.map((d) => (
               <li key={d.slug} className="reveal">
-                <DirectionTile d={d} count={getOpportunitiesByDirection(d.slug).length} />
+                <DirectionTile d={d} count={opps.filter((o) => o.directions.includes(d.slug)).length} />
               </li>
             ))}
           </ul>

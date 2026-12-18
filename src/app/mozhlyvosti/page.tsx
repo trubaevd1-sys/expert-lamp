@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/mozhlyvosti" },
 };
 
-export default function OpportunitiesPage() {
-  const opps = getOpportunities();
+export default async function OpportunitiesPage() {
+  const opps = await getOpportunities();
   const directions = getDirections()
     .map((d) => ({ slug: d.slug, title: d.title, count: opps.filter((o) => o.directions.includes(d.slug)).length }))
     .filter((d) => d.count > 0);

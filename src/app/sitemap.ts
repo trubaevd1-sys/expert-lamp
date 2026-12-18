@@ -1,15 +1,16 @@
 import type { MetadataRoute } from "next";
 import { getDirections, getOpportunities } from "@/lib/data";
 import { SITE } from "@/lib/site";
+import { GUIDES } from "@/lib/guides";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = SITE.url.replace(/\/$/, "");
-  const pages = ["", "/mozhlyvosti", "/napriamy", "/pidtrymka", "/pro-proekt"].map((p) => ({
+  const pages = ["", "/mozhlyvosti", "/napriamy", "/gaidy", "/pidtrymka", "/pro-proekt", "/umovy", "/pryvatnist"].map((p) => ({
     url: `${base}${p}`,
     changeFrequency: "weekly" as const,
     priority: p === "" ? 1 : 0.8,
   }));
-  const opps = getOpportunities().map((o) => ({
+  const opps = (await getOpportunities()).map((o) => ({
     url: `${base}/mozhlyvosti/${o.slug}`,
     lastModified: o.checkedAt,
     changeFrequency: "weekly" as const,
@@ -20,5 +21,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: "monthly" as const,
     priority: 0.6,
   }));
-  return [...pages, ...opps, ...dirs];
+  const guides = GUIDES.map((g) => ({ url: `${base}/gaidy/${g.slug}`, changeFrequency: "monthly" as const, priority: 0.6 }));
+  return [...pages, ...opps, ...dirs, ...guides];
 }

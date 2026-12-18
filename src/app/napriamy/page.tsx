@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getDirections, getOpportunitiesByDirection } from "@/lib/data";
+import { getDirections, getOpportunities } from "@/lib/data";
 import { PageHead } from "@/components/PageHead";
 import { DirectionTile } from "@/components/DirectionTile";
 
@@ -9,8 +9,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/napriamy" },
 };
 
-export default function DirectionsPage() {
+export default async function DirectionsPage() {
   const dirs = getDirections();
+  const opps = await getOpportunities();
   const live = dirs.filter((d) => d.status !== "soon").length;
   return (
     <>
@@ -22,7 +23,7 @@ export default function DirectionsPage() {
         <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
           {dirs.map((d) => (
             <li key={d.slug}>
-              <DirectionTile d={d} count={getOpportunitiesByDirection(d.slug).length} />
+              <DirectionTile d={d} count={opps.filter((o) => o.directions.includes(d.slug)).length} />
             </li>
           ))}
         </ul>
