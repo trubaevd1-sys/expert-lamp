@@ -8,6 +8,7 @@ import type { Opportunity } from "@/lib/schema";
 const STYLE: Record<StatusKey, string> = {
   open: "bg-lime text-ink",
   closing: "bg-ember text-ink",
+  upcoming: "bg-flamingo text-ink",
   ongoing: "bg-sky text-ink",
   waiting: "bg-paper text-ink border border-ink/30",
   closed: "bg-ink text-white",

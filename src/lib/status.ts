@@ -4,11 +4,12 @@
  */
 import type { Opportunity } from "./schema";
 
-export type StatusKey = "open" | "closing" | "ongoing" | "waiting" | "closed" | "unknown";
+export type StatusKey = "open" | "closing" | "upcoming" | "ongoing" | "waiting" | "closed" | "unknown";
 
 export const STATUS_LABEL: Record<StatusKey, string> = {
   open: "Набір триває",
   closing: "Дедлайн скоро",
+  upcoming: "Подія попереду",
   ongoing: "Доступно завжди",
   waiting: "Набір не оголошено",
   closed: "Завершено",
@@ -41,13 +42,13 @@ export function getStatus(o: Timed, today: string | null): StatusKey {
   if (o.manualStatus === "waiting") return "waiting";
   if (!end) return "ongoing";
   if (!today) return "unknown";
-  if (!o.deadline) return "open";
+  if (!o.deadline) return "upcoming";
   return daysBetween(today, o.deadline) <= CLOSING_DAYS ? "closing" : "open";
 }
 
 /** Порядок: активні з найближчим дедлайном → постійні → не оголошені → завершені. */
 export function sortForCatalog<T extends Timed & { title: string }>(items: T[], today: string | null): T[] {
-  const rank: Record<StatusKey, number> = { closing: 0, open: 0, unknown: 0, ongoing: 1, waiting: 2, closed: 3 };
+  const rank: Record<StatusKey, number> = { closing: 0, open: 0, upcoming: 0, unknown: 0, ongoing: 1, waiting: 2, closed: 3 };
   return [...items].sort((a, b) => {
     const ra = rank[getStatus(a, today)];
     const rb = rank[getStatus(b, today)];
