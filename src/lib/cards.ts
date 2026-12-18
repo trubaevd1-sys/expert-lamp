@@ -1,6 +1,6 @@
 import type { CardData } from "@/components/OpportunityCard";
 import type { Opportunity } from "./schema";
-import { getDirection } from "./data";
+import { getDirection } from "./content";
 
 /** Мінімум даних для картки — щоб не тягнути все в браузер. */
 export function toCard(o: Opportunity): CardData {

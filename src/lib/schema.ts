@@ -75,7 +75,7 @@ export const opportunitySchema = z
     manualStatus: z.enum(["closed", "waiting"]).optional(),
     manualStatusNote: z.string().optional(),
     /** Офіційне джерело. */
-    sourceUrl: z.url(),
+    sourceUrl: z.url({ protocol: /^https?$/, error: "Потрібне посилання https://…" }),
     sourceName: z.string().min(2),
     /** Коли ми востаннє звірили умови з джерелом. */
     checkedAt: isoDate,

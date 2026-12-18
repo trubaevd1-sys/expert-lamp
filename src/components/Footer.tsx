@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { HOTLINES, EMERGENCY } from "@/lib/support";
-import { getDirections } from "@/lib/data";
+import { getDirections } from "@/lib/content";
 
 export function Footer() {
   const directions = getDirections();
@@ -24,6 +24,8 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5">
               <li><Link className="hover:text-lime hover:underline" href="/mozhlyvosti">Можливості</Link></li>
               <li><Link className="hover:text-lime hover:underline" href="/napriamy">Усі напрями</Link></li>
+              <li><Link className="hover:text-lime hover:underline" href="/gaidy">Гайди</Link></li>
+              <li><Link className="hover:text-lime hover:underline" href="/kabinet">Мій кабінет</Link></li>
               <li><Link className="hover:text-lime hover:underline" href="/zberezhene">Збережене</Link></li>
               <li><Link className="hover:text-lime hover:underline" href="/pidtrymka">Підтримка</Link></li>
               <li><Link className="hover:text-lime hover:underline" href="/pro-proekt">Про проєкт</Link></li>
@@ -66,8 +68,11 @@ export function Footer() {
         </div>
 
         <div className="mt-14 flex flex-col gap-3 border-t border-white/20 pt-6 text-sm text-white/70 md:flex-row md:items-center md:justify-between">
-          <p>WE МОЛОДЬ — молодіжна платформа. Перший етап: без реєстрації, без збору персональних даних.</p>
-          <p>Умови можливостей завжди перевіряй на офіційному сайті.</p>
+          <p>WE МОЛОДЬ — молодіжна платформа. Каталог працює без реєстрації. Умови можливостей завжди перевіряй на офіційному сайті.</p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            <li><Link className="underline hover:text-lime" href="/umovy">Умови користування</Link></li>
+            <li><Link className="underline hover:text-lime" href="/pryvatnist">Конфіденційність</Link></li>
+          </ul>
         </div>
       </div>
     </footer>

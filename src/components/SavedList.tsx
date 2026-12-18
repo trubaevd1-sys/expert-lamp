@@ -26,7 +26,7 @@ export function SavedList({ items }: { items: CardData[] }) {
         </span>
         <h2 className="mt-8 text-3xl md:text-4xl">Тут поки порожньо</h2>
         <p className="mt-3 text-lg text-graphite">
-          Натисни на закладку на картці можливості — і вона з’явиться тут. Без реєстрації: зберігаємо лише в цьому браузері.
+          Натисни на закладку на картці можливості — і вона з’явиться тут. Працює і без реєстрації.
         </p>
         <Link href="/mozhlyvosti" className="btn-primary mt-8">
           Знайти можливість <IconArrow className="size-5" />

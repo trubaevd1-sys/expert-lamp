@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Logo } from "./Logo";
+import { AccountButton } from "./AccountButton";
 import { IconBookmark, IconClose, IconHeart, IconMenu } from "./icons";
 import { useHydrated, useSaved } from "@/lib/client-hooks";
 
 const NAV = [
   { href: "/mozhlyvosti", label: "Можливості" },
   { href: "/napriamy", label: "Напрями" },
+  { href: "/gaidy", label: "Гайди" },
   { href: "/pro-proekt", label: "Про проєкт" },
 ];
 
@@ -129,6 +131,9 @@ export function Header() {
               <span className="sr-only"> — контакти підтримки</span>
             </span>
           </Link>
+          <span className="hidden lg:inline-flex">
+            <AccountButton />
+          </span>
           <button
             ref={btnRef}
             type="button"
@@ -152,8 +157,9 @@ export function Header() {
           <Suspense fallback={<NavList active={null} mobile />}>
             <NavLinks mobile onNavigate={() => setOpen(false)} />
           </Suspense>
+          <AccountButton mobile onNavigate={() => setOpen(false)} />
           <p className="mt-8 max-w-xs text-base">
-            Від першого кроку до власного результату. Без реєстрації — просто обирай і діяй.
+            Від першого кроку до власного результату. Каталог працює й без акаунта.
           </p>
         </nav>
       </div>

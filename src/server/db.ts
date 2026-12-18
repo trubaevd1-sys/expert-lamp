@@ -1,0 +1,180 @@
+/**
+ * База даних: SQLite через libSQL.
+ * Локально — файл data/wemolod.db (не потрапляє в git).
+ * Онлайн — Turso: задай TURSO_DATABASE_URL і TURSO_AUTH_TOKEN у змінних середовища.
+ *
+ * Таблиці створюються автоматично при першому підключенні (MIGRATIONS нижче),
+ * а можливості засіваються з content/opportunities/*.json, якщо таблиця порожня.
+ */
+import "server-only";
+import fs from "node:fs";
+import path from "node:path";
+import { createClient, type Client, type InValue } from "@libsql/client";
+import { loadOpportunityFiles } from "@/lib/content";
+
+const MIGRATIONS: string[] = [
+  `CREATE TABLE IF NOT EXISTS opportunities (
+     slug TEXT PRIMARY KEY,
+     published INTEGER NOT NULL DEFAULT 0,
+     data TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL,
+     updated_by TEXT
+   )`,
+  `CREATE TABLE IF NOT EXISTS users (
+     id TEXT PRIMARY KEY,
+     email TEXT UNIQUE,
+     phone TEXT UNIQUE,
+     first_name TEXT NOT NULL DEFAULT '',
+     last_name TEXT NOT NULL DEFAULT '',
+     birth_date TEXT,
+     gender TEXT,
+     bio TEXT NOT NULL DEFAULT '',
+     region TEXT,
+     interests TEXT NOT NULL DEFAULT '[]',
+     avatar BLOB,
+     avatar_version INTEGER NOT NULL DEFAULT 0,
+     role TEXT NOT NULL DEFAULT 'user',
+     status TEXT NOT NULL DEFAULT 'active',
+     onboarded INTEGER NOT NULL DEFAULT 0,
+     terms_accepted_at TEXT,
+     guardian_consent INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL,
+     last_login_at TEXT
+   )`,
+  `CREATE TABLE IF NOT EXISTS sessions (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL,
+     user_agent TEXT
+   )`,
+  `CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id)`,
+  `CREATE TABLE IF NOT EXISTS otp_codes (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     channel TEXT NOT NULL,
+     target TEXT NOT NULL,
+     code_hash TEXT NOT NULL,
+     ip_hash TEXT,
+     attempts INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL,
+     used_at TEXT
+   )`,
+  `CREATE INDEX IF NOT EXISTS otp_target ON otp_codes(target, created_at)`,
+  `CREATE TABLE IF NOT EXISTS saved (
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     slug TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (user_id, slug)
+   )`,
+  `CREATE TABLE IF NOT EXISTS applications (
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     slug TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'planned',
+     note TEXT NOT NULL DEFAULT '',
+     checklist TEXT NOT NULL DEFAULT '[]',
+     updated_at TEXT NOT NULL,
+     PRIMARY KEY (user_id, slug)
+   )`,
+  `CREATE TABLE IF NOT EXISTS audit_log (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     actor_id TEXT,
+     action TEXT NOT NULL,
+     target TEXT,
+     meta TEXT,
+     created_at TEXT NOT NULL
+   )`,
+  `CREATE TABLE IF NOT EXISTS link_checks (
+     slug TEXT PRIMARY KEY,
+     url TEXT NOT NULL,
+     status INTEGER,
+     ok INTEGER NOT NULL,
+     error TEXT,
+     checked_at TEXT NOT NULL
+   )`,
+];
+
+let clientPromise: Promise<Client> | null = null;
+
+function makeClient(): Client {
+  const url = process.env.TURSO_DATABASE_URL;
+  if (url) return createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN, timeout: 5000 });
+  fs.mkdirSync(path.join(process.cwd(), "data"), { recursive: true });
+  // timeout діє для кожного з'єднання: чекаємо, а не падаємо, якщо база зайнята
+  return createClient({ url: "file:data/wemolod.db", timeout: 5000 });
+}
+
+async function init(): Promise<Client> {
+  const c = makeClient();
+  if (!process.env.TURSO_DATABASE_URL) {
+    await c.execute("PRAGMA journal_mode = WAL");
+  }
+  await c.batch(MIGRATIONS, "write");
+  const { rows } = await c.execute("SELECT COUNT(*) AS n FROM opportunities");
+  if (Number(rows[0].n) === 0) {
+    const now = new Date().toISOString();
+    const items = loadOpportunityFiles();
+    await c.batch(
+      items.map((o) => ({
+        sql: "INSERT OR IGNORE INTO opportunities (slug, published, data, created_at, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, 'seed')",
+        args: [o.slug, o.published ? 1 : 0, JSON.stringify(o), now, now],
+      })),
+      "write",
+    );
+  }
+  return c;
+}
+
+export function db(): Promise<Client> {
+  if (!clientPromise) {
+    clientPromise = init().catch((e) => {
+      clientPromise = null;
+      throw e;
+    });
+  }
+  return clientPromise;
+}
+
+export async function q<T = Record<string, unknown>>(sql: string, args: InValue[] = []): Promise<T[]> {
+  const c = await db();
+  const res = await c.execute({ sql, args });
+  return res.rows as unknown as T[];
+}
+
+export async function q1<T = Record<string, unknown>>(sql: string, args: InValue[] = []): Promise<T | undefined> {
+  return (await q<T>(sql, args))[0];
+}
+
+export async function run(sql: string, args: InValue[] = []) {
+  const c = await db();
+  return c.execute({ sql, args });
+}
+
+export async function audit(actorId: string | null, action: string, target?: string, meta?: unknown) {
+  await run("INSERT INTO audit_log (actor_id, action, target, meta, created_at) VALUES (?, ?, ?, ?, ?)", [
+    actorId,
+    action,
+    target ?? null,
+    meta === undefined ? null : JSON.stringify(meta),
+    new Date().toISOString(),
+  ]);
+  // журнал зберігаємо не довше року (див. Політику конфіденційності)
+  await run("DELETE FROM audit_log WHERE created_at < ?", [new Date(Date.now() - 365 * 86400_000).toISOString()]);
+}
+
+/** Видаляє людину й усі її дані явно, не покладаючись на каскад зовнішніх ключів. */
+export async function purgeUser(userId: string) {
+  const u = await q1<{ email: string | null; phone: string | null }>("SELECT email, phone FROM users WHERE id = ?", [userId]);
+  const c = await db();
+  await c.batch(
+    [
+      { sql: "DELETE FROM saved WHERE user_id = ?", args: [userId] },
+      { sql: "DELETE FROM applications WHERE user_id = ?", args: [userId] },
+      { sql: "DELETE FROM sessions WHERE user_id = ?", args: [userId] },
+      { sql: "DELETE FROM otp_codes WHERE target IN (?, ?)", args: [u?.email ?? "", u?.phone ?? ""] },
+      { sql: "DELETE FROM users WHERE id = ?", args: [userId] },
+    ],
+    "write",
+  );
+}

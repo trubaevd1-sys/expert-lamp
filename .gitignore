@@ -42,3 +42,7 @@ next-env.d.ts
 
 # local tooling
 /scripts/*.ttf
+
+# local database (personal data — never commit)
+/data/
+!.env.example

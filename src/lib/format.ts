@@ -45,3 +45,12 @@ export function hostOf(url: string): string {
 function decodeURIComponentSafe(h: string) {
   return h === "xn--b1aaixkebdqkid.xn--j1amh" ? "волонтерство.укр" : h;
 }
+
+export function pluralYears(n: number): string {
+  const a = Math.abs(n) % 100;
+  const b = a % 10;
+  if (a > 10 && a < 20) return `${n} років`;
+  if (b === 1) return `${n} рік`;
+  if (b >= 2 && b <= 4) return `${n} роки`;
+  return `${n} років`;
+}
