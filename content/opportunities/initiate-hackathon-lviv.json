@@ -11,6 +11,7 @@
   "directions": ["podii", "startapy"],
   "kind": "hackathon",
   "format": "offline",
+  "regions": ["Львівська"],
   "location": "Львів",
   "ageMin": 18,
   "audience": [

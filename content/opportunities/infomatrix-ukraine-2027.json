@@ -11,6 +11,7 @@
   "directions": ["podii"],
   "kind": "contest",
   "format": "offline",
+  "regions": ["м. Київ"],
   "location": "Київ (національний фінал)",
   "ageMin": 7,
   "ageMax": 30,

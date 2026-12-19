@@ -1,0 +1,30 @@
+{
+  "slug": "elements-of-ai",
+  "published": true,
+  "title": "Elements of AI: основи штучного інтелекту",
+  "summary": "Безплатний онлайн-курс Гельсінського університету: що таке ШІ, на що він здатен, а на що — ні. Без складної математики.",
+  "about": [
+    "Серія має два курси. «Вступ до ШІ» — для всіх, без програмування. «Створення ШІ» пояснює алгоритми; тут стане в пригоді базовий Python.",
+    "Теорія чергується з вправами, темп обираєш сам(-а)."
+  ],
+  "organizer": "MinnaLearn і University of Helsinki",
+  "directions": [
+    "ai",
+    "osvita"
+  ],
+  "kind": "course",
+  "format": "online",
+  "ageNote": "Вік не вказано",
+  "audience": [
+    "Усі, хто хоче зрозуміти ШІ з нуля"
+  ],
+  "conditions": [
+    "Потрібна реєстрація",
+    "Основна мова сайту — англійська"
+  ],
+  "cost": "Безплатно",
+  "sourceUrl": "https://www.elementsofai.com/",
+  "sourceName": "Elements of AI",
+  "checkedAt": "2026-12-19",
+  "flags": []
+}
