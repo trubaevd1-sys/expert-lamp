@@ -45,7 +45,7 @@ export const getOpportunities = async () => loadOpportunityFiles().filter((o) =>
 export const getOpportunity = async (slug: string) => (await getOpportunities()).find((o) => o.slug === slug);
 export const getOpportunitiesByDirection = async (slug: DirectionSlug) => (await getOpportunities()).filter((o) => o.directions.includes(slug));
 `);
-for (const f of ["sitemap.ts", "robots.ts"]) fs.appendFileSync(path.join(tmp, "src/app", f), '\nexport const dynamic = "force-static";\n');
+for (const f of ["sitemap.ts", "robots.ts", "manifest.ts"]) fs.appendFileSync(path.join(tmp, "src/app", f), '\nexport const dynamic = "force-static";\n');
 write("next.config.ts", `export default {
   output: "export", basePath: ${JSON.stringify(basePath)}, images: { unoptimized: true },
   turbopack: { root: ${JSON.stringify(root)}, rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },

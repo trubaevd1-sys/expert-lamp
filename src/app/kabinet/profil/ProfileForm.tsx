@@ -59,7 +59,7 @@ export function ProfileForm({ p, directions, today }: { p: P; directions: { slug
         <textarea id="bio" name="bio" rows={4} maxLength={300} value={bio} onChange={(e) => setBio(e.target.value)} className={`${inputCls} py-3`} />
       </Field>
 
-      <fieldset>
+      <fieldset id="interesy" className="scroll-mt-24">
         <legend className="font-bold">Що тобі цікаво</legend>
         <p className="text-sm text-graphite">За цим підберемо можливості в кабінеті.</p>
         <div className="mt-3 flex flex-wrap gap-2">

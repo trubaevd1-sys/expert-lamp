@@ -294,6 +294,7 @@ html:not([data-cab="light"]) body:has(.app-shell) :is(.bg-lime:not(:disabled), .
 html:not([data-cab="light"]) body:has(.app-shell) .save-icon[aria-pressed="true"] { background: var(--color-lime); border-color: var(--color-lime); }
 html:not([data-cab="light"]) body:has(.app-shell) > header .bg-ink.text-lime { background: var(--color-lime); color: #0a0a0a; }
 html:not([data-cab="light"]) body:has(.app-shell) > header { border-color: var(--color-line); }
+html:not([data-cab="light"]) .app-shell .mark { color: #0a0a0a; }
 .logo-dark { display: none; }
 html:not([data-cab="light"]) body:has(.app-shell) > header :is(.logo-light) { display: none; }
 html:not([data-cab="light"]) body:has(.app-shell) > header :is(.logo-dark) { display: block; }

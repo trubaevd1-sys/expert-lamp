@@ -58,6 +58,7 @@ export function PostCard({ p, now, main = false, line = false, onDeleted }: { p:
           <p className="flex flex-wrap items-baseline gap-x-2">
             <Link href={`/kabinet/liudy/${a.username}`} className="relative z-10 break-all font-bold hover:underline">{a.username}</Link>
             <span className="text-sm text-graphite"><time dateTime={p.createdAt}>{timeAgo(p.createdAt, now)}</time></span>
+            {p.team && <span className="tag bg-flamingo">Шукає команду</span>}
             {p.hidden && <span className="tag bg-ember">Приховано до перевірки</span>}
           </p>
           <p className={`mt-0.5 whitespace-pre-wrap [overflow-wrap:anywhere] ${main ? "text-xl" : "text-[1.05rem]"} [&_a]:relative [&_a]:z-10`}><RichText text={p.text} /></p>

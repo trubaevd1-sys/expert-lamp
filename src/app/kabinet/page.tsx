@@ -41,7 +41,7 @@ async function Dashboard() {
     ? { text: `${soon.title}: ${left(soon) === 0 ? "дедлайн сьогодні" : `до дедлайну ${pluralDays(left(soon))}`}`, cta: "Відкрити", href: `/mozhlyvosti/${soon.slug}` }
     : !u.username ? { text: "Обери юзернейм — і зможеш писати дописи, шукати команду й листуватися", cta: "Обрати", href: "/kabinet/spilnota" }
     : todo ? { text: `${todo.item!.text} — ${todo.o!.title}`, cta: "До заявки", href: "/kabinet/zayavky" }
-    : u.interests.length === 0 ? { text: "Познач, що тобі цікаво, — підберемо можливості точніше", cta: "Позначити", href: "/kabinet/profil" }
+    : u.interests.length === 0 ? { text: "Познач, що тобі цікаво, — підберемо можливості точніше", cta: "Позначити", href: "/kabinet/profil#interesy" }
     : apps.length === 0 ? { text: "Знайди можливість і додай її в трекер", cta: "До каталогу", href: "/mozhlyvosti" }
     : { text: "Розкажи, над чим працюєш, або знайди команду", cta: "Написати допис", href: "/kabinet/stichka" };
 
@@ -50,6 +50,12 @@ async function Dashboard() {
     { href: "/kabinet/zayavky", icon: IconTasks, color: "bg-ember", value: active.length, label: plural(active.length, "заявка", "заявки", "заявок") + " у роботі" },
     { href: "/kabinet/povidomlennia", icon: IconChat, color: "bg-flamingo", value: unread.messages, label: plural(unread.messages, "нова розмова", "нові розмови", "нових розмов") },
   ];
+  const start = [
+    { done: Boolean(u.username), href: "/kabinet/spilnota", title: "Обери юзернейм", text: "Щоб писати дописи й знайти команду" },
+    { done: u.interests.length > 0, href: "/kabinet/profil#interesy", title: "Познач, що тобі цікаво", text: "Підбірка стане точнішою" },
+    { done: mine.length > 0, href: "/mozhlyvosti", title: "Збережи першу можливість", text: "Дедлайн з’явиться тут сам" },
+  ];
+  const isNew = mine.length === 0; // поки нічого не збережено, замість нулів показуємо, з чого почати
   const sent = apps.some((a) => ["submitted", "waiting", "accepted", "rejected"].includes(a.status));
   const badges = [
     { on: u.hasAvatar, icon: IconCamera, label: "Додано фото", color: "bg-sky" },
@@ -71,18 +77,35 @@ async function Dashboard() {
               <p className="flex flex-wrap gap-x-4 gap-y-1">
                 {self && <span><b className="text-ink">{Number(self.followers)}</b> {plural(Number(self.followers), "підписник", "підписники", "підписників")}</span>}
                 {self && <span><b className="text-ink">{Number(self.posts)}</b> {plural(Number(self.posts), "допис", "дописи", "дописів")}</span>}
-                <Link href="/zberezhene" className="hover:underline"><b className="text-ink">{saved.length}</b> збережено</Link>
+                {!isNew && <Link href="/zberezhene" className="hover:underline"><b className="text-ink">{saved.length}</b> збережено</Link>}
               </p>
             }
             actions={
               <div className="flex flex-wrap gap-2">
-                {u.username ? <Link href={`/kabinet/liudy/${u.username}`} className="app-btn app-btn-dark">Мої дописи</Link> : <Link href="/kabinet/spilnota" className="app-btn app-btn-lime">Обрати юзернейм</Link>}
+                {u.username && <Link href={`/kabinet/liudy/${u.username}`} className="app-btn app-btn-dark">Мої дописи</Link>}
                 <Link href="/kabinet/profil" className="app-btn"><IconGear className="size-5" /> Налаштування</Link>
                 {u.role === "admin" && <Link href="/admin" className="app-btn">Адмінка</Link>}
               </div>
             } />
         </div>
 
+        {isNew ? (
+          <section aria-labelledby="start-title" className="bg-lime px-5 py-6 max-md:-mx-5 md:rounded-3xl md:px-7">
+            <h2 id="start-title" className="text-2xl">Почни звідси</h2>
+            <ol className="mt-4 space-y-2">
+              {start.map((x, n) => (
+                <li key={x.title}>
+                  <Link href={x.href} className="group flex min-h-16 items-center gap-3.5 rounded-2xl bg-white/60 px-4 py-3 hover:bg-white">
+                    <span aria-hidden className={`grid size-9 shrink-0 -skew-x-6 place-items-center rounded-xl font-display font-black italic ${x.done ? "bg-ink text-white" : "border-2 border-ink"}`}>{x.done ? <IconCheck className="size-5" /> : n + 1}</span>
+                    <span className="min-w-0 flex-1"><b className={`block leading-snug ${x.done ? "line-through" : ""}`}>{x.title}{x.done && <span className="sr-only"> — зроблено</span>}</b>{!x.done && <span className="text-sm">{x.text}</span>}</span>
+                    {!x.done && <IconArrow className="size-5 shrink-0 transition-transform group-hover:translate-x-1" />}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : (
+          <>
         <Link href={step.href} className="group mx-0 flex items-center gap-4 bg-lime px-5 py-5 max-md:-mx-5 md:rounded-3xl md:px-7">
           <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Наступний крок</span><b className="mt-0.5 block text-lg leading-snug [overflow-wrap:anywhere]">{step.text}</b></span>
           <span className="flex shrink-0 items-center gap-2 font-bold"><span className="max-sm:sr-only">{step.cta}</span><IconArrow className="size-6 transition-transform group-hover:translate-x-1" /></span>
@@ -99,6 +122,8 @@ async function Dashboard() {
             </li>
           ))}
         </ul>
+          </>
+        )}
 
         <section aria-labelledby="recs-title" className="surface">
           <div className="flex items-baseline justify-between gap-3 px-5 pb-2 pt-5 md:px-7">

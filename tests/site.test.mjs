@@ -44,6 +44,7 @@ async function login(email, birth, { guardian } = {}) {
   const code = await requestCode(page, email);
   await page.type('input[autocomplete="one-time-code"]', code);
   await page.waitForSelector("#firstName");
+  assert.deepEqual(await lowContrast(page), [], "знайомство читається");
   await page.type("#firstName", "Тест");
   await page.type("#lastName", "Тестенко");
   await setField(page, "#birthDate", birth);
@@ -318,11 +319,17 @@ test("спільнота: юзернейм, дописи, відповіді, п
   await user.type('textarea[name="post"]', "Мій номер 067 123-45-67");
   await clickText(user, "Опублікувати");
   await seeText(user, "Не публікуй номер телефону");
+  await user.$eval('input[name="team"]', (e) => e.click());
   await setField(user, 'textarea[name="post"]', "Шукаю команду! <img src=x onerror=alert(1)> @maks_test");
   await clickText(user, "Опублікувати");
   await seeText(user, "<img src=x onerror=alert(1)>");
   const post = Number((await one("SELECT id FROM posts WHERE slug = ?", SLUG)).id);
 
+  await db.execute("INSERT INTO posts (user_id, text, created_at) SELECT id, 'Просто думка', '2026-01-01' FROM users WHERE username = 'olia_test'");
+  await admin.open(`${BASE}/kabinet/stichka?v=komandy`);
+  await seeText(admin, "Шукаю команду!");
+  assert.ok(!(await admin.$eval("main", (e) => e.innerText)).includes("Просто думка"), "у «Командах» лише пошук команди");
+  await db.execute("DELETE FROM posts WHERE text = 'Просто думка'");
   await admin.open(`${BASE}/kabinet/stichka`);
   await seeText(admin, "Шукаю команду!");
   await admin.click(`[data-post="${post}"] button[aria-pressed]`);
@@ -367,6 +374,15 @@ test("вигляд кабінету: тема й колір профілю", asy
   await user.open(`${BASE}/kabinet`);
   await seeText(user, "Наступний крок");
   await seeText(user, "Перший допис : отримано");
+
+  // новачок: з чого почати, а не нулі
+  const fresh = await login("new@example.com", born(18));
+  await seeText(fresh, "Почни звідси");
+  for (const u of ["/kabinet", "/kabinet/spilnota"]) { await fresh.open(BASE + u); assert.deepEqual(await lowContrast(fresh), [], u); }
+  await fresh.browserContext().close();
+
+  const app = await (await fetch(`${BASE}/manifest.webmanifest`)).json();
+  for (const i of app.icons) assert.equal((await fetch(BASE + i.src)).headers.get("content-type"), "image/png");
 
   // текст має читатися в обох темах: рахуємо контраст кожного видимого напису
   const faint = {};
@@ -489,7 +505,7 @@ const PAGES = ["/", "/mozhlyvosti", `/mozhlyvosti/${SLUG}`, "/mozhlyvosti/visegr
 test("немає горизонтальної прокрутки й помилок у консолі", async () => {
   const g = await guest();
   const thread = `/kabinet/stichka/${(await one("SELECT id FROM posts WHERE slug = ?", SLUG)).id}`;
-  const sets = [[g, PAGES], [user, ["/kabinet", "/kabinet/zayavky", "/kabinet/profil", "/kabinet/dani", "/kabinet/stichka", thread, "/kabinet/liudy?q=ma", "/kabinet/liudy/maks_test", "/kabinet/povidomlennia", "/kabinet/povidomlennia/maks_test", "/kabinet/aktyvnist", "/kabinet/spilnota"]], [admin, ["/admin", "/admin/mozhlyvosti", `/admin/mozhlyvosti/${SLUG}`, "/admin/zvernennia", "/admin/moderatsiia", "/admin/korystuvachi", "/admin/zhurnal"]]];
+  const sets = [[g, PAGES], [user, ["/kabinet", "/kabinet/zayavky", "/kabinet/profil", "/kabinet/dani", "/kabinet/stichka", thread, "/kabinet/liudy?q=ma", "/kabinet/liudy/maks_test", "/kabinet/povidomlennia", "/kabinet/povidomlennia/maks_test", "/kabinet/aktyvnist", "/kabinet/spilnota"]], [teen, ["/kabinet", "/kabinet/spilnota", "/kabinet/zayavky"]], [admin, ["/admin", "/admin/mozhlyvosti", `/admin/mozhlyvosti/${SLUG}`, "/admin/zvernennia", "/admin/moderatsiia", "/admin/korystuvachi", "/admin/zhurnal"]]];
   for (const [p, urls] of sets) {
     p.problems.length = 0;
     // з непрочитаним: лічильник на вкладці колись розширював сторінку
@@ -508,7 +524,7 @@ test("немає горизонтальної прокрутки й помило
         assert.ok(extra <= 0, `${u} ширший за екран ${width} на ${extra}: ${await wideElements(p)}`);
         if (u.startsWith("/kabinet/povidomlennia/")) assert.ok((await p.$eval("[data-chat-person] b", (e) => e.clientHeight)) < 40, `юзернейм у чаті стиснуто на ${width}`);
         // SHOTS=папка npm test — ще й зберегти знімки кабінету й адмінки
-        if (process.env.SHOTS && p !== g && width !== 768) await p.screenshot({ path: path.join(process.env.SHOTS, `${width}${u.replace(/[/?=]/g, "_")}.png`), fullPage: true });
+        if (process.env.SHOTS && (p !== g || u === "/uviyty") && width !== 768) await p.screenshot({ path: path.join(process.env.SHOTS, `${p === teen ? "new" : ""}${width}${u.replace(/[/?=]/g, "_")}.png`), fullPage: true });
       }
     }
     assert.deepEqual(p.problems, []);

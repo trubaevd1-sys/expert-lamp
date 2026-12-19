@@ -38,3 +38,4 @@ export const IconFeed = ({ className }: P) => (<svg {...base(className)}><path d
 export const IconTasks = ({ className }: P) => (<svg {...base(className)}><rect x="4" y="4" width="16" height="17" rx="2.5" /><path d="M9 2.5v3M15 2.5v3M8 13l2.5 2.5L16 10" /></svg>);
 export const IconGear = ({ className }: P) => (<svg {...base(className)}><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.75" /><circle cx="8" cy="17" r="2.75" /></svg>);
 export const IconSend = ({ className }: P) => (<svg {...base(className)}><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" /></svg>);
+export const IconTeam = ({ className }: P) => (<svg {...base(className)}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20" /></svg>);

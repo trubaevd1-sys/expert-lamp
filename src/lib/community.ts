@@ -47,7 +47,7 @@ export function contactsError(text: string): string | null {
 export type Person = { username: string; name: string; initials: string; avatar: string | null };
 export type Post = {
   id: number; text: string; createdAt: string; parentId: number | null; deleted: boolean; hidden: boolean;
-  author: Person | null; mine: boolean; likes: number; replies: number; liked: boolean; opp: { slug: string; title: string } | null;
+  author: Person | null; mine: boolean; team: boolean; likes: number; replies: number; liked: boolean; opp: { slug: string; title: string } | null;
 };
 export type Message = { id: number; mine: boolean; text: string; createdAt: string };
 /** request — чекає згоди; incoming — чекає моєї згоди. */

@@ -69,11 +69,11 @@ export async function listBlocked(userId: string): Promise<Person[]> {
 /* ---------- Дописи ---------- */
 
 type PostRow = PersonRow & {
-  pid: number; text: string; slug: string | null; parent_id: number | null; created_at: string; hidden: number; deleted: number;
+  pid: number; text: string; slug: string | null; parent_id: number | null; created_at: string; hidden: number; deleted: number; team: number;
   user_id: string | null; likes: number; replies: number; liked: number; visible: number;
 };
 const VISIBLE = `(p.deleted = 0 AND u.status = 'active' AND (p.hidden = 0 OR p.user_id = ?1) AND ${noBlock("p.user_id")})`;
-const POSTS = `SELECT p.id AS pid, p.text, p.slug, p.parent_id, p.created_at, p.hidden, p.deleted, p.user_id, ${PERSON},
+const POSTS = `SELECT p.id AS pid, p.text, p.slug, p.parent_id, p.created_at, p.hidden, p.deleted, p.team, p.user_id, ${PERSON},
     (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.id) AS likes,
     (SELECT COUNT(*) FROM posts r WHERE r.parent_id = p.id AND r.hidden = 0 AND r.deleted = 0) AS replies,
     EXISTS (SELECT 1 FROM post_likes l WHERE l.post_id = p.id AND l.user_id = ?1) AS liked,
@@ -85,21 +85,22 @@ async function toPosts(rows: PostRow[], viewerId: string): Promise<Post[]> {
   return rows.map((r) => {
     const id = Number(r.pid);
     // недоступний допис у гілці показуємо позначкою, без тексту й автора
-    if (!r.visible) return { id, text: "", createdAt: r.created_at, parentId: r.parent_id, deleted: true, hidden: false, author: null, mine: false, likes: 0, replies: 0, liked: false, opp: null };
+    if (!r.visible) return { id, text: "", createdAt: r.created_at, parentId: r.parent_id, deleted: true, hidden: false, author: null, mine: false, team: false, likes: 0, replies: 0, liked: false, opp: null };
     return {
-      id, text: r.text, createdAt: r.created_at, parentId: r.parent_id, deleted: false, hidden: Boolean(r.hidden), author: toPerson(r), mine: r.user_id === viewerId,
+      id, text: r.text, createdAt: r.created_at, parentId: r.parent_id, deleted: false, hidden: Boolean(r.hidden), author: toPerson(r), mine: r.user_id === viewerId, team: Boolean(r.team),
       likes: Number(r.likes), replies: Number(r.replies), liked: Boolean(r.liked),
       opp: r.slug && titles.has(r.slug) ? { slug: r.slug, title: titles.get(r.slug)! } : null,
     };
   });
 }
 
-export type FeedFilter = { kind: "all" } | { kind: "following" } | { kind: "opp"; slug: string } | { kind: "user"; username: string };
+export type FeedFilter = { kind: "all" } | { kind: "following" } | { kind: "team" } | { kind: "opp"; slug: string } | { kind: "user"; username: string };
 
 export async function getFeed(viewerId: string, f: FeedFilter, before?: number): Promise<{ posts: Post[]; next: number | null }> {
   const args: InValue[] = [viewerId, before ?? Number.MAX_SAFE_INTEGER];
   let where = "p.parent_id IS NULL";
   if (f.kind === "following") where += " AND (p.user_id = ?1 OR p.user_id IN (SELECT followee_id FROM follows WHERE follower_id = ?1))";
+  if (f.kind === "team") where += " AND p.team = 1";
   if (f.kind === "opp") { where += " AND p.slug = ?3"; args.push(f.slug); }
   if (f.kind === "user") { where += " AND u.username = ?3"; args.push(f.username); }
   const rows = await q<PostRow>(`${POSTS} WHERE ${where} AND p.id < ?2 AND ${VISIBLE} ORDER BY p.id DESC LIMIT ${PAGE + 1}`, args);

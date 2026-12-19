@@ -83,19 +83,19 @@ export async function leaveAction(): Promise<ActionResult> {
 
 /* ---------- Дописи ---------- */
 
-export async function postAction(input: { text: string; parentId?: number; slug?: string }): Promise<ActionResult & { id?: number }> {
+export async function postAction(input: { text: string; parentId?: number; slug?: string; team?: boolean }): Promise<ActionResult & { id?: number }> {
   const u = await member();
-  const p = z.object({ text: z.string().trim().min(1).max(POST_MAX), parentId: z.number().int().positive().optional(), slug: z.string().max(100).optional() }).safeParse(input);
+  const p = z.object({ text: z.string().trim().min(1).max(POST_MAX), parentId: z.number().int().positive().optional(), slug: z.string().max(100).optional(), team: z.boolean().optional() }).safeParse(input);
   if (!p.success) return { ok: false, error: `Напиши від 1 до ${POST_MAX} символів` };
-  const { text, parentId, slug } = p.data;
+  const { text, parentId, slug, team } = p.data;
   const bad = contactsError(text);
   if (bad) return { ok: false, error: bad };
   if (parentId && !(await visiblePost(u.id, parentId))) return { ok: false, error: "Цього допису вже немає" };
   if (slug && !(await getOpportunity(slug))) return { ok: false, error: "Цієї можливості вже немає" };
   const res = await run(
-    `INSERT INTO posts (user_id, parent_id, text, slug, created_at) SELECT ?1, ?2, ?3, ?4, ?5
+    `INSERT INTO posts (user_id, parent_id, text, slug, created_at, team) SELECT ?1, ?2, ?3, ?4, ?5, ?7
       WHERE (SELECT COUNT(*) FROM posts WHERE user_id = ?1 AND created_at > ?6) < 30`,
-    [u.id, parentId ?? null, text, parentId ? null : slug ?? null, now(), ago(HOUR)],
+    [u.id, parentId ?? null, text, parentId ? null : slug ?? null, now(), ago(HOUR), team && !parentId ? 1 : 0],
   );
   if (res.rowsAffected === 0) return { ok: false, error: "Забагато дописів за годину. Зроби паузу." };
   return { ok: true, id: Number(res.lastInsertRowid) };
@@ -126,7 +126,7 @@ export async function likeAction(id: number, on: boolean): Promise<ActionResult>
 }
 
 const filterSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("all") }), z.object({ kind: z.literal("following") }),
+  z.object({ kind: z.literal("all") }), z.object({ kind: z.literal("following") }), z.object({ kind: z.literal("team") }),
   z.object({ kind: z.literal("opp"), slug: z.string().max(100) }), z.object({ kind: z.literal("user"), username: nameSchema }),
 ]);
 export async function moreAction(filter: FeedFilter, before: number) {
