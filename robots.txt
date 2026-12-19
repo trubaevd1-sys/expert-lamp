@@ -1,0 +1,9 @@
+User-Agent: *
+Allow: /
+Disallow: /zberezhene
+Disallow: /kabinet
+Disallow: /admin
+Disallow: /uviyty
+Disallow: /api/
+
+Sitemap: https://trubaevd1-sys.github.io/expert-lamp/sitemap.xml

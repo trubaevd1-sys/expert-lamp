@@ -1,0 +1,6 @@
+:HL["/expert-lamp/_next/static/chunks/1k26gghg1v-c4.css","style"]
+:HC["/",""]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":{"n":"slug","t":"d","k":"global-ugrad-2027","s":[]},"h":96,"c":"$Q3"}]]
+1:[["children",{"s":"mozhlyvosti","h":64,"c":"$Q2"}]]
+0:{"b":"_Qq_BuZ-gHu4iwZHDh1mG","t":{"t":{"s":"","h":16,"c":"$Q1"}}}
