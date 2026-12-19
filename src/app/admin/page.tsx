@@ -1,6 +1,6 @@
 import { requireAdminPage } from "@/server/page-guards";
 import Link from "next/link";
-import { countOpenReports, getStats } from "@/server/admin";
+import { countContentReports, countOpenReports, getStats } from "@/server/admin";
 import { getAllOpportunitiesRaw } from "@/lib/data";
 import { daysBetween, getStatus, todayKyiv } from "@/lib/status";
 
@@ -8,7 +8,7 @@ export const metadata = { title: "Огляд" };
 
 export default async function AdminHome() {
   await requireAdminPage();
-  const [s, opps, reports] = await Promise.all([getStats(), getAllOpportunitiesRaw(), countOpenReports()]);
+  const [s, opps, reports, flags] = await Promise.all([getStats(), getAllOpportunitiesRaw(), countOpenReports(), countContentReports()]);
   const today = todayKyiv(new Date());
   const stale = opps.filter((o) => o.published && daysBetween(o.checkedAt, today) > 30);
   const expired = opps.filter((o) => o.published && getStatus(o, today) === "closed");
@@ -38,6 +38,7 @@ export default async function AdminHome() {
         <section className="rounded-3xl border-2 border-ink bg-white p-5">
           <h2 className="text-2xl">Потребують уваги</h2>
           <ul className="mt-3 space-y-2">
+            {flags > 0 && <li><Link className="link-underline font-semibold" href="/admin/moderatsiia">Нові скарги у спільноті: {flags}</Link></li>}
             {reports > 0 && <li><Link className="link-underline font-semibold" href="/admin/zvernennia">Нові звернення про помилки: {reports}</Link></li>}
             {stale.map((o) => (
               <li key={o.slug}><Link className="link-underline font-semibold" href={`/admin/mozhlyvosti/${o.slug}`}>{o.title}</Link> <span className="text-sm text-graphite">— не звірялося {daysBetween(o.checkedAt, today)} дн.</span></li>
@@ -45,7 +46,7 @@ export default async function AdminHome() {
             {expired.map((o) => (
               <li key={o.slug}><Link className="link-underline font-semibold" href={`/admin/mozhlyvosti/${o.slug}`}>{o.title}</Link> <span className="text-sm text-graphite">— завершено, онови або зніми з публікації</span></li>
             ))}
-            {stale.length + expired.length + reports === 0 && <li className="text-graphite">Усе свіже. Звіряй умови хоча б раз на 30 днів.</li>}
+            {stale.length + expired.length + reports + flags === 0 && <li className="text-graphite">Усе свіже. Звіряй умови хоча б раз на 30 днів.</li>}
           </ul>
         </section>
         <section className="rounded-3xl border-2 border-ink bg-white p-5">

@@ -38,9 +38,16 @@ export async function settled(page) {
 
 export const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-/** Клік по кнопці або посиланню за текстом. */
+/** Що саме вилазить за правий край (без того, що прокручується у своєму блоці). */
+export const wideElements = (page) => page.evaluate(() => {
+  const w = document.documentElement.clientWidth;
+  const clipped = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== "visible") return true; return false; };
+  return [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > w + 0.5 && !clipped(e)).slice(0, 5).map((e) => `<${e.tagName.toLowerCase()} class="${e.getAttribute("class")}"> ${Math.round(e.getBoundingClientRect().right)}px ${e.textContent.slice(0, 40)}`).join("\n");
+});
+
+/** Клік по кнопці або посиланню за текстом — коли React уже оживив елемент. */
 export async function clickText(page, text, root = "main") {
-  const h = await page.waitForFunction((t, r) => [...document.querySelectorAll(`${r} button, ${r} a, ${r} label`)].find((e) => e.textContent.trim().includes(t) && !e.disabled && e.getClientRects().length > 0), {}, text, root);
+  const h = await page.waitForFunction((t, r) => [...document.querySelectorAll(`${r} button, ${r} a, ${r} label`)].find((e) => e.textContent.trim().includes(t) && !e.disabled && e.getClientRects().length > 0 && Object.keys(e).some((k) => k.startsWith("__reactProps"))), {}, text, root);
   await h.evaluate((e) => e.scrollIntoView({ block: "center" }));
   await h.click();
 }

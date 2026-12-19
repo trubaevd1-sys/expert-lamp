@@ -115,7 +115,7 @@ function setSynced(on: boolean) {
 
 /* ---------- Поточний користувач (для шапки й кнопок) ---------- */
 
-export type Me = { firstName: string; initials: string; avatar: string | null; role: "user" | "admin"; onboarded: boolean; tracked: string[] };
+export type Me = { username: string | null; firstName: string; initials: string; avatar: string | null; role: "user" | "admin"; onboarded: boolean; tracked: string[] };
 
 /** undefined — ще завантажується, null — гість. */
 let meState: Me | null | undefined = undefined;
@@ -134,6 +134,7 @@ export function refreshMe() {
     .then(async (j: { user: Me | null }) => {
       meState = j.user;
       emitMe();
+      refreshUnread();
       if (j.user) {
         await Promise.all([...unsynced].map(([slug, on]) => pushSaved(slug, on)));
         const merged = await syncSavedAction(getSynced() ? [] : readSaved());
@@ -166,9 +167,52 @@ export function useMe(): Me | null | undefined {
   return useSyncExternalStore(subscribeMe, () => meState, () => undefined);
 }
 
+/* ---------- Нове у спільноті ---------- */
+
+export type Unread = { messages: number; activity: number };
+const NO_UNREAD: Unread = { messages: 0, activity: 0 };
+const UNREAD_MS = 30_000;
+let unread = NO_UNREAD;
+let unreadTimer: ReturnType<typeof setInterval> | undefined;
+const unreadListeners = new Set<() => void>();
+
+export function refreshUnread() {
+  if (!meState?.username || document.visibilityState !== "visible") return;
+  fetch("/api/me/unread", { cache: "no-store" })
+    .then((r) => r.json())
+    .then((j: Unread) => {
+      if (j.messages === unread.messages && j.activity === unread.activity) return;
+      unread = j;
+      unreadListeners.forEach((l) => l());
+    })
+    .catch(() => {});
+}
+
+function subscribeUnread(cb: () => void) {
+  unreadListeners.add(cb);
+  // один таймер на всю сторінку
+  if (unreadListeners.size === 1) {
+    unreadTimer = setInterval(refreshUnread, UNREAD_MS);
+    document.addEventListener("visibilitychange", refreshUnread);
+  }
+  return () => {
+    unreadListeners.delete(cb);
+    if (unreadListeners.size === 0) {
+      clearInterval(unreadTimer);
+      document.removeEventListener("visibilitychange", refreshUnread);
+    }
+  };
+}
+
+export function useUnread(): Unread {
+  return useSyncExternalStore(subscribeUnread, () => unread, () => NO_UNREAD);
+}
+
 /** Після виходу: забути користувача і локальне збережене на цьому пристрої. */
 export function forgetMe() {
   meState = null;
+  unread = NO_UNREAD;
+  unreadListeners.forEach((l) => l());
   emitMe();
   setSynced(false);
   clearSaved();

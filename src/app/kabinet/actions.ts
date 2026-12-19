@@ -10,6 +10,7 @@ import {
 import { getOpportunities } from "@/lib/data";
 import { DIRECTION_SLUGS } from "@/lib/schema";
 import { GENDERS, GUARDIAN_AGE, MIN_AGE, REGIONS, ageOn } from "@/lib/age";
+import { contactsError } from "@/lib/community";
 import { todayKyiv } from "@/lib/status";
 
 async function me() {
@@ -164,6 +165,12 @@ export async function profileAction(_prev: FormState, fd: FormData): Promise<For
   if (ageOn(parsed.data.birthDate, today) < GUARDIAN_AGE && u.birthDate && ageOn(u.birthDate, today) >= GUARDIAN_AGE) {
     return { ok: false, fieldErrors: { birthDate: `До ${GUARDIAN_AGE} років потрібна згода батьків — створи акаунт заново з правильною датою` } };
   }
+  // вік визначає, хто з ким може листуватися, тому у спільноті його не змінити
+  if (u.username && parsed.data.birthDate !== u.birthDate) {
+    return { ok: false, fieldErrors: { birthDate: "У спільноті дату народження змінити не можна. Якщо там помилка, напиши нам" } };
+  }
+  const bioErr = contactsError(parsed.data.bio);
+  if (bioErr) return { ok: false, fieldErrors: { bio: bioErr } };
   const interests = fd.getAll("interests").map(String).filter((s) => (DIRECTION_SLUGS as readonly string[]).includes(s));
   const d = parsed.data;
   await run(

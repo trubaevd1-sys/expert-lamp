@@ -51,6 +51,7 @@ async function Dashboard() {
           <div className="min-w-0">
             <h1 className="text-[clamp(2.2rem,6vw,3.6rem)] leading-none">Привіт, {u.firstName}!</h1>
             <p className="mt-2 font-semibold">
+              {u.username && <><Link href={`/kabinet/liudy/${u.username}`} className="link-underline break-all">@{u.username}</Link> · </>}
               {age !== null && <>{pluralYears(age)}</>}
               {u.region && <> · {u.region}</>}
               {u.role === "admin" && <> · <Link href="/admin" className="link-underline">адмінка</Link></>}
@@ -70,6 +71,13 @@ async function Dashboard() {
           ))}
         </dl>
       </section>
+
+      {!u.username && (
+        <Link href="/kabinet/spilnota" className="group mt-5 flex items-center gap-4 rounded-2xl border-2 border-ink bg-flamingo p-4">
+          <span className="flex-1"><b className="block text-lg">Обери юзернейм і приєднуйся до спільноти</b>Дописи, пошук команди й особисті повідомлення.</span>
+          <IconArrow className="size-6 transition-transform group-hover:translate-x-1" />
+        </Link>
+      )}
 
       {pct < 100 && (
         <Link href="/kabinet/profil" className="group mt-5 flex items-center gap-4 rounded-2xl border-2 border-ink bg-white p-4 hover:bg-paper">

@@ -166,6 +166,22 @@ export async function setReportDoneAction(id: number, done: boolean) {
   return { ok: true };
 }
 
+/* ---------- Модерація спільноти ---------- */
+
+export async function hidePostAction(id: number, hidden: boolean) {
+  const admin = await requireAdmin();
+  await run("UPDATE posts SET hidden = ? WHERE id = ?", [hidden ? 1 : 0, id]);
+  await audit(admin.id, hidden ? "post.hide" : "post.show", String(id));
+  return { ok: true };
+}
+
+export async function setContentReportDoneAction(kind: string, targetId: string, done: boolean) {
+  const admin = await requireAdmin();
+  await run(`UPDATE content_reports SET handled_at = ? WHERE kind = ? AND target_id = ? AND handled_at IS ${done ? "NULL" : "NOT NULL"}`, [done ? new Date().toISOString() : null, kind, targetId]);
+  await audit(admin.id, done ? "content.done" : "content.reopen", `${kind}:${targetId}`);
+  return { ok: true };
+}
+
 /* ---------- Користувачі ---------- */
 
 export async function setRoleAction(userId: string, role: "user" | "admin") {

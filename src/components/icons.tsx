@@ -31,5 +31,6 @@ export const IconCamera = ({ className }: P) => (<svg {...base(className)}><path
 export const IconMail = ({ className }: P) => (<svg {...base(className)}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>);
 export const IconLock = ({ className }: P) => (<svg {...base(className)}><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>);
 export const IconTrash = ({ className }: P) => (<svg {...base(className)}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>);
+export const IconChat = ({ className }: P) => (<svg {...base(className)}><path d="M4 5h16v11H10l-5 4v-4H4z" /></svg>);
 export const IconPlus = ({ className }: P) => (<svg {...base(className)}><path d="M12 5v14M5 12h14" /></svg>);
 export const IconBook = ({ className }: P) => (<svg {...base(className)}><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5M8 7h7" /></svg>);

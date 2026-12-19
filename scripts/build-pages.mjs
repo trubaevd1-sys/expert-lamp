@@ -20,8 +20,14 @@ for (const f of ["tsconfig.json", "package.json"]) fs.copyFileSync(path.join(roo
 for (const slug of (process.env.EXCLUDE || "").split(",").filter(Boolean)) fs.rmSync(path.join(tmp, "content/opportunities", `${slug}.json`));
 
 const rm = (p) => fs.rmSync(path.join(tmp, p), { recursive: true });
-["src/app/admin", "src/app/api", "src/app/kabinet", "src/app/uviyty", "src/app/umovy", "src/app/pryvatnist", "src/server"].forEach(rm);
+["src/app/admin", "src/app/api", "src/app/kabinet", "src/app/uviyty", "src/app/umovy", "src/app/pryvatnist", "src/server", "src/components/community"].forEach(rm);
 const write = (p, s) => { fs.mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true }); fs.writeFileSync(path.join(tmp, p), s); };
+
+// спільнота живе в кабінеті, а його тут немає
+const dirs = JSON.parse(fs.readFileSync(path.join(tmp, "content/directions.json"), "utf8"));
+const community = dirs.find((d) => d.slug === "spilnota");
+Object.assign(community, { status: "soon", statusText: "Скоро", planned: [...community.works, ...community.planned], works: [] });
+write("content/directions.json", JSON.stringify(dirs));
 
 // серверні дії → порожні заглушки (без входу вони не викликаються)
 write("src/app/kabinet/actions.ts", `export const setSavedAction = async (slug: string, on: boolean) => { void slug; void on; return { ok: false }; };

@@ -70,3 +70,23 @@ export async function listReports() {
 export async function countOpenReports() {
   return Number((await q1<{ n: number }>("SELECT COUNT(*) n FROM reports WHERE handled_at IS NULL"))?.n ?? 0);
 }
+
+export type ContentReport = {
+  kind: "post" | "message" | "user"; target_id: string; author_id: string | null; n: number; reasons: string; snapshot: string;
+  last_at: string; handled: number; username: string | null; status: string | null; hidden: number | null;
+};
+
+/** Скарги на одне й те саме зібрано разом. hidden === null — не допис або його вже видалено. */
+export async function listContentReports() {
+  return q<ContentReport>(
+    `SELECT r.kind, r.target_id, MAX(r.author_id) AS author_id, COUNT(*) AS n, GROUP_CONCAT(DISTINCT r.reason) AS reasons, MAX(r.snapshot) AS snapshot,
+            MAX(r.created_at) AS last_at, r.handled_at IS NOT NULL AS handled, u.username, u.status, p.hidden
+       FROM content_reports r LEFT JOIN users u ON u.id = r.author_id
+       LEFT JOIN posts p ON r.kind = 'post' AND p.id = CAST(r.target_id AS INTEGER) AND p.deleted = 0
+      GROUP BY r.kind, r.target_id, handled ORDER BY handled, last_at DESC LIMIT 200`,
+  );
+}
+
+export async function countContentReports() {
+  return Number((await q1<{ n: number }>("SELECT COUNT(DISTINCT kind || ':' || target_id) n FROM content_reports WHERE handled_at IS NULL"))?.n ?? 0);
+}

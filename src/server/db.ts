@@ -110,10 +110,85 @@ const MIGRATIONS: string[] = [
      sent_at TEXT NOT NULL,
      PRIMARY KEY (user_id, slug, kind, deadline)
    )`,
+  /* ---------- Спільнота ---------- */
+  `CREATE TABLE IF NOT EXISTS posts (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     user_id TEXT,
+     parent_id INTEGER,
+     text TEXT NOT NULL,
+     slug TEXT,
+     hidden INTEGER NOT NULL DEFAULT 0,
+     deleted INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS posts_user ON posts(user_id, id)`,
+  `CREATE INDEX IF NOT EXISTS posts_parent ON posts(parent_id, id)`,
+  `CREATE INDEX IF NOT EXISTS posts_slug ON posts(slug, id)`,
+  `CREATE TABLE IF NOT EXISTS post_likes (
+     post_id INTEGER NOT NULL,
+     user_id TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (post_id, user_id)
+   )`,
+  `CREATE INDEX IF NOT EXISTS post_likes_user ON post_likes(user_id)`,
+  `CREATE TABLE IF NOT EXISTS follows (
+     follower_id TEXT NOT NULL,
+     followee_id TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (follower_id, followee_id)
+   )`,
+  `CREATE INDEX IF NOT EXISTS follows_followee ON follows(followee_id)`,
+  `CREATE TABLE IF NOT EXISTS blocks (
+     blocker_id TEXT NOT NULL,
+     blocked_id TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (blocker_id, blocked_id)
+   )`,
+  `CREATE INDEX IF NOT EXISTS blocks_blocked ON blocks(blocked_id)`,
+  // user_a < user_b, тому розмова двох людей завжди одна; seen_* — id останнього прочитаного повідомлення
+  `CREATE TABLE IF NOT EXISTS conversations (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     user_a TEXT NOT NULL,
+     user_b TEXT NOT NULL,
+     started_by TEXT NOT NULL,
+     state TEXT NOT NULL DEFAULT 'request',
+     seen_a INTEGER NOT NULL DEFAULT 0,
+     seen_b INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL,
+     UNIQUE (user_a, user_b)
+   )`,
+  `CREATE INDEX IF NOT EXISTS conversations_b ON conversations(user_b)`,
+  `CREATE TABLE IF NOT EXISTS messages (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     conversation_id INTEGER NOT NULL,
+     user_id TEXT NOT NULL,
+     text TEXT NOT NULL,
+     created_at TEXT NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS messages_conv ON messages(conversation_id, id)`,
+  `CREATE INDEX IF NOT EXISTS messages_user ON messages(user_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS content_reports (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     kind TEXT NOT NULL,
+     target_id TEXT NOT NULL,
+     author_id TEXT,
+     reporter_id TEXT,
+     reason TEXT NOT NULL,
+     snapshot TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     handled_at TEXT,
+     UNIQUE (kind, target_id, reporter_id)
+   )`,
 ];
 
 /** Нові колонки для баз, створених раніше. */
-const COLUMNS: [table: string, column: string, def: string][] = [["users", "reminders", "INTEGER NOT NULL DEFAULT 0"]];
+const COLUMNS: [table: string, column: string, def: string][] = [
+  ["users", "reminders", "INTEGER NOT NULL DEFAULT 0"],
+  ["users", "username", "TEXT"],
+  ["users", "username_at", "TEXT"],
+  ["users", "dm_policy", "TEXT NOT NULL DEFAULT 'following'"],
+  ["users", "activity_seen_at", "TEXT"],
+];
 
 let clientPromise: Promise<Client> | null = null;
 
@@ -140,6 +215,7 @@ async function init(): Promise<Client> {
       if (!(await has())) throw e; // інший процес міг додати колонку одночасно з нами
     }
   }
+  await c.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_username ON users(username)");
   const { rows } = await c.execute("SELECT COUNT(*) AS n FROM opportunities");
   if (Number(rows[0].n) === 0) {
     const now = new Date().toISOString();
@@ -192,12 +268,32 @@ export async function audit(actorId: string | null, action: string, target?: str
   await run("DELETE FROM audit_log WHERE created_at < ?", [new Date(Date.now() - 365 * 86400_000).toISOString()]);
 }
 
+/**
+ * Прибирає все, що людина залишила у спільноті. Дописи, на які відповіли інші, лишаються
+ * порожньою позначкою «видалено», щоб чужі відповіді не зникли.
+ */
+export function communityPurge(userId: string): { sql: string; args: InValue[] }[] {
+  const mine = [userId];
+  return [
+    { sql: "DELETE FROM post_likes WHERE user_id = ?1 OR post_id IN (SELECT id FROM posts WHERE user_id = ?1)", args: mine },
+    { sql: "UPDATE posts SET user_id = NULL, text = '', slug = NULL, deleted = 1 WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM posts r WHERE r.parent_id = posts.id AND r.user_id IS NOT ?1)", args: mine },
+    { sql: "DELETE FROM posts WHERE user_id = ?1", args: mine },
+    { sql: "DELETE FROM follows WHERE follower_id = ?1 OR followee_id = ?1", args: mine },
+    { sql: "DELETE FROM blocks WHERE blocker_id = ?1 OR blocked_id = ?1", args: mine },
+    { sql: "DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE user_a = ?1 OR user_b = ?1)", args: mine },
+    { sql: "DELETE FROM conversations WHERE user_a = ?1 OR user_b = ?1", args: mine },
+    { sql: "UPDATE content_reports SET reporter_id = NULL WHERE reporter_id = ?1", args: mine },
+  ];
+}
+
 /** Видаляє людину й усі її дані явно, не покладаючись на каскад зовнішніх ключів. */
 export async function purgeUser(userId: string) {
   const u = await q1<{ email: string | null; phone: string | null }>("SELECT email, phone FROM users WHERE id = ?", [userId]);
   const c = await db();
   await c.batch(
     [
+      ...communityPurge(userId),
+      { sql: "UPDATE content_reports SET author_id = NULL WHERE author_id = ?", args: [userId] },
       { sql: "DELETE FROM saved WHERE user_id = ?", args: [userId] },
       { sql: "DELETE FROM applications WHERE user_id = ?", args: [userId] },
       { sql: "DELETE FROM reminder_log WHERE user_id = ?", args: [userId] },

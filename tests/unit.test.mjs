@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { getStatus, daysBetween, sortForCatalog } from "../src/lib/status.ts";
 import { buildIcs, googleCalendarUrl } from "../src/lib/ics.ts";
 import { opportunitySchema } from "../src/lib/schema.ts";
+import { contactsError, usernameError } from "../src/lib/community.ts";
 import { ageOn } from "../src/lib/age.ts";
 
 test("статуси за датами", () => {
@@ -56,4 +57,11 @@ test("схема не пропускає помилок", () => {
   assert.ok(!ok({ sourceUrl: "javascript:alert(1)" }));
   assert.ok(!ok({ ageNote: undefined }));
   assert.ok(!ok({ opensAt: "2027-02-01", deadline: "2027-01-01" }));
+});
+
+test("контакти в дописах і юзернейми", () => {
+  for (const t of ["дзвони 0671234567", "+38 (067) 123-45-67", "a.b@example.com", "пиши t.me/someone", "4441 1144 1111 2222"]) assert.ok(contactsError(t), t);
+  for (const t of ["до 11.01.2027", "грант 200 000 грн", "з 2026-12-19 до 2027-01-31", "@maks_test", "112"]) assert.equal(contactsError(t), null, t);
+  for (const n of ["ab", "1abc", "Olia", "we_molod", "my_admin", "a".repeat(21)]) assert.ok(usernameError(n), n);
+  assert.equal(usernameError("olia_test"), null);
 });
