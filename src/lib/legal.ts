@@ -9,6 +9,6 @@ export const LEGAL = {
   address: process.env.NEXT_PUBLIC_LEGAL_ADDRESS || "[юридична адреса — заповнити]",
   email: process.env.NEXT_PUBLIC_LEGAL_EMAIL || "[пошта для звернень — заповнити]",
   hosting: process.env.NEXT_PUBLIC_LEGAL_HOSTING || "[хостинг і база даних, країна розміщення серверів — заповнити]",
-  updatedAt: "2026-12-18",
+  updatedAt: "2026-12-19",
   filled: Boolean(process.env.NEXT_PUBLIC_LEGAL_OPERATOR && process.env.NEXT_PUBLIC_LEGAL_EMAIL),
 };

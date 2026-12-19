@@ -7,6 +7,7 @@ import { deleteOpportunityAction, saveOpportunityAction, type SaveState } from "
 import { warmPage } from "../../warm";
 import type { Opportunity } from "@/lib/schema";
 import { inputCls } from "@/components/Field";
+import { REGIONS } from "@/lib/age";
 
 type Opt = { value: string; label: string };
 
@@ -48,7 +49,7 @@ export function OppEditor({
       <section className="grid gap-5 rounded-3xl border-2 border-ink bg-white p-5 md:grid-cols-2 md:p-6">
         <h2 className="text-2xl md:col-span-2">Основне</h2>
         <F label="Slug (адреса)" hint="латиниця, цифри, дефіси; після створення не змінюється">
-          <input name="slug" defaultValue={o.slug} readOnly={!isNew} required pattern="[a-z0-9-]+" className={`${inputCls} ${!isNew ? "bg-paper" : ""}`} />
+          <input name="slug" defaultValue={o.slug} readOnly={!isNew} required pattern="[a-z0-9\-]+" className={`${inputCls} ${!isNew ? "bg-paper" : ""}`} />
         </F>
         <label className="flex items-center gap-3 self-end rounded-xl border-2 border-ink bg-lime px-4 py-3 font-bold">
           <input type="checkbox" name="published" defaultChecked={o.published ?? false} className="size-5 accent-ink" /> Опубліковано
@@ -60,6 +61,16 @@ export function OppEditor({
         <F label="Місце"><input name="location" defaultValue={o.location} className={inputCls} /></F>
         <F label="Тип"><select name="kind" defaultValue={o.kind ?? ""} className={inputCls}>{kinds.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}</select></F>
         <F label="Формат"><select name="format" defaultValue={o.format ?? ""} className={inputCls}>{formats.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}</select></F>
+        <details className="rounded-xl border-2 border-ink p-3 md:col-span-2" open={Boolean(o.regions?.length)}>
+          <summary className="cursor-pointer font-bold">Області <span className="font-normal text-graphite">— познач, тільки якщо треба приїхати; порожньо = вся Україна</span></summary>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {REGIONS.filter((r) => r !== "За кордоном").map((r) => (
+              <label key={r} className="inline-flex items-center gap-2 rounded-full border-2 border-ink px-3 py-1 text-sm font-semibold has-[:checked]:bg-lime">
+                <input type="checkbox" name="regions" value={r} defaultChecked={o.regions?.includes(r)} className="accent-ink" /> {r}
+              </label>
+            ))}
+          </div>
+        </details>
         <fieldset className="md:col-span-2">
           <legend className="font-bold">Напрями</legend>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -85,6 +96,7 @@ export function OppEditor({
       <section className="grid gap-5 rounded-3xl border-2 border-ink bg-white p-5 md:grid-cols-3 md:p-6">
         <h2 className="text-2xl md:col-span-3">Дати й статус</h2>
         <F label="Дедлайн"><input name="deadline" type="date" defaultValue={o.deadline} className={inputCls} /></F>
+        <F label="Набір відкривається"><input name="opensAt" type="date" defaultValue={o.opensAt} className={inputCls} /></F>
         <F label="Дата події"><input name="eventDate" type="date" defaultValue={o.eventDate} className={inputCls} /></F>
         <F label="Кінець періоду"><input name="endDate" type="date" defaultValue={o.endDate} className={inputCls} /></F>
         <F label="Примітка до дедлайну"><input name="deadlineNote" defaultValue={o.deadlineNote} className={inputCls} /></F>

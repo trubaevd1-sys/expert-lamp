@@ -93,7 +93,27 @@ const MIGRATIONS: string[] = [
      error TEXT,
      checked_at TEXT NOT NULL
    )`,
+  `CREATE TABLE IF NOT EXISTS reports (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     slug TEXT NOT NULL,
+     reason TEXT NOT NULL,
+     text TEXT NOT NULL DEFAULT '',
+     ip_hash TEXT,
+     created_at TEXT NOT NULL,
+     handled_at TEXT
+   )`,
+  `CREATE TABLE IF NOT EXISTS reminder_log (
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     slug TEXT NOT NULL,
+     kind TEXT NOT NULL,
+     deadline TEXT NOT NULL,
+     sent_at TEXT NOT NULL,
+     PRIMARY KEY (user_id, slug, kind, deadline)
+   )`,
 ];
+
+/** Нові колонки для баз, створених раніше. */
+const COLUMNS: [table: string, column: string, def: string][] = [["users", "reminders", "INTEGER NOT NULL DEFAULT 0"]];
 
 let clientPromise: Promise<Client> | null = null;
 
@@ -111,6 +131,15 @@ async function init(): Promise<Client> {
     await c.execute("PRAGMA journal_mode = WAL");
   }
   await c.batch(MIGRATIONS, "write");
+  for (const [table, column, def] of COLUMNS) {
+    const has = async () => (await c.execute(`PRAGMA table_info(${table})`)).rows.some((r) => r.name === column);
+    if (await has()) continue;
+    try {
+      await c.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${def}`);
+    } catch (e) {
+      if (!(await has())) throw e; // інший процес міг додати колонку одночасно з нами
+    }
+  }
   const { rows } = await c.execute("SELECT COUNT(*) AS n FROM opportunities");
   if (Number(rows[0].n) === 0) {
     const now = new Date().toISOString();
@@ -171,6 +200,7 @@ export async function purgeUser(userId: string) {
     [
       { sql: "DELETE FROM saved WHERE user_id = ?", args: [userId] },
       { sql: "DELETE FROM applications WHERE user_id = ?", args: [userId] },
+      { sql: "DELETE FROM reminder_log WHERE user_id = ?", args: [userId] },
       { sql: "DELETE FROM sessions WHERE user_id = ?", args: [userId] },
       { sql: "DELETE FROM otp_codes WHERE target IN (?, ?)", args: [u?.email ?? "", u?.phone ?? ""] },
       { sql: "DELETE FROM users WHERE id = ?", args: [userId] },

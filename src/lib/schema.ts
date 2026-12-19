@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REGIONS } from "./age.ts"; // з розширенням, бо файл читає і Node (npm run db:seed)
 
 /** Дата у форматі РРРР-ММ-ДД. */
 const isoDate = z
@@ -55,6 +56,8 @@ export const opportunitySchema = z
     kind: z.enum(Object.keys(KINDS) as [keyof typeof KINDS, ...(keyof typeof KINDS)[]]),
     format: z.enum(Object.keys(FORMATS) as [keyof typeof FORMATS, ...(keyof typeof FORMATS)[]]),
     location: z.string().optional(),
+    /** Області, куди треба приїхати. Порожньо — підходить для всієї України. */
+    regions: z.array(z.enum(REGIONS)).optional(),
     /** Вік. Якщо невідомо — не вказуй, і заповни ageNote. */
     ageMin: z.number().int().min(0).max(99).optional(),
     ageMax: z.number().int().min(0).max(99).optional(),
@@ -64,6 +67,8 @@ export const opportunitySchema = z
     /** Умови, вимоги, що треба зробити. */
     conditions: z.array(z.string().min(1)).min(1),
     cost: z.string().optional(),
+    /** Коли відкривається набір. До цього дня статус — «Скоро відкриється». */
+    opensAt: isoDate.optional(),
     /** Останній день подачі. Якщо дедлайну нема (постійна можливість) — не вказуй. */
     deadline: isoDate.optional(),
     deadlineNote: z.string().optional(),
@@ -89,6 +94,9 @@ export const opportunitySchema = z
     }
     if (o.ageMin === undefined && o.ageMax === undefined && !o.ageNote) {
       ctx.addIssue({ code: "custom", message: "Вкажи вік або ageNote (наприклад, «Вік не вказано»)", path: ["ageNote"] });
+    }
+    if (o.opensAt && o.deadline && o.opensAt > o.deadline) {
+      ctx.addIssue({ code: "custom", message: "Набір відкривається пізніше за дедлайн", path: ["opensAt"] });
     }
     if (o.flags.includes("obligation") && !o.obligationNote) {
       ctx.addIssue({ code: "custom", message: "Для flags: obligation потрібен obligationNote", path: ["obligationNote"] });

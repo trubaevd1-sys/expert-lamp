@@ -34,12 +34,14 @@ export async function saveOpportunityAction(_prev: SaveState, fd: FormData): Pro
     kind: String(fd.get("kind") ?? ""),
     format: String(fd.get("format") ?? ""),
     location: opt(fd.get("location")),
+    regions: fd.getAll("regions").length ? fd.getAll("regions").map(String) : undefined,
     ageMin: num(fd.get("ageMin")),
     ageMax: num(fd.get("ageMax")),
     ageNote: opt(fd.get("ageNote")),
     audience: lines(fd.get("audience")),
     conditions: lines(fd.get("conditions")),
     cost: opt(fd.get("cost")),
+    opensAt: opt(fd.get("opensAt")),
     deadline: opt(fd.get("deadline")),
     deadlineNote: opt(fd.get("deadlineNote")),
     eventDate: opt(fd.get("eventDate")),
@@ -153,6 +155,15 @@ export async function checkLinksAction() {
   await Promise.all(Array.from({ length: 5 }, worker));
   await audit(admin.id, "links.check", undefined, { total: items.length, broken });
   return { ok: true, total: items.length, broken };
+}
+
+/* ---------- Звернення про помилки ---------- */
+
+export async function setReportDoneAction(id: number, done: boolean) {
+  const admin = await requireAdmin();
+  await run("UPDATE reports SET handled_at = ? WHERE id = ?", [done ? new Date().toISOString() : null, id]);
+  await audit(admin.id, done ? "report.done" : "report.reopen", String(id));
+  return { ok: true };
 }
 
 /* ---------- Користувачі ---------- */

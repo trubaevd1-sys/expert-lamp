@@ -7,6 +7,9 @@ import { useToday } from "@/lib/client-hooks";
 import { daysBetween, getStatus, sortForCatalog } from "@/lib/status";
 import { IconClose, IconSearch } from "./icons";
 import { FORMATS } from "@/lib/schema";
+import { REGIONS } from "@/lib/age";
+
+const PLACES: readonly string[] = REGIONS.filter((r) => r !== "За кордоном");
 
 type DirOption = { slug: string; title: string; count: number };
 type CatalogItem = CardData & { searchText: string };
@@ -15,12 +18,13 @@ type Filters = {
   q: string;
   dir: string;
   age: string;
+  region: string;
   format: "" | keyof typeof FORMATS;
   deadline: "" | "30" | "90" | "none";
   hideClosed: boolean;
 };
 
-const DEFAULTS: Filters = { q: "", dir: "", age: "", format: "", deadline: "", hideClosed: false };
+const DEFAULTS: Filters = { q: "", dir: "", age: "", region: "", format: "", deadline: "", hideClosed: false };
 
 function readFilters(sp: URLSearchParams | null): Filters {
   if (!sp) return DEFAULTS;
@@ -30,6 +34,7 @@ function readFilters(sp: URLSearchParams | null): Filters {
     q: sp.get("q") ?? "",
     dir: sp.get("dir") ?? "",
     age: (sp.get("age") ?? "").replace(/\D/g, "").slice(0, 2),
+    region: PLACES.includes(sp.get("region") ?? "") ? sp.get("region")! : "",
     format: f === "online" || f === "offline" || f === "hybrid" ? f : "",
     deadline: d === "30" || d === "90" || d === "none" ? d : "",
     hideClosed: sp.get("closed") === "0",
@@ -41,6 +46,7 @@ function writeUrl(f: Filters) {
   if (f.q) sp.set("q", f.q);
   if (f.dir) sp.set("dir", f.dir);
   if (f.age) sp.set("age", f.age);
+  if (f.region) sp.set("region", f.region);
   if (f.format) sp.set("format", f.format);
   if (f.deadline) sp.set("deadline", f.deadline);
   if (f.hideClosed) sp.set("closed", "0");
@@ -67,7 +73,7 @@ export function Catalog({ items, directions }: { items: CatalogItem[]; direction
   const sp = useSearchParams();
   const [f, setF] = useState<Filters>(() => readFilters(sp));
   const today = useToday();
-  const ids = { q: useId(), age: useId(), dir: useId() };
+  const ids = { q: useId(), age: useId(), region: useId() };
 
   const update = (patch: Partial<Filters>) => {
     setF((prev) => {
@@ -87,6 +93,8 @@ export function Catalog({ items, directions }: { items: CatalogItem[]; direction
         if (o.ageMin !== undefined && age < o.ageMin) return false;
         if (o.ageMax !== undefined && age > o.ageMax) return false;
       }
+      // ховаємо лише те, куди треба їхати в іншу область; онлайн і всеукраїнське лишаємо
+      if (f.region && o.format === "offline" && o.regions?.length && !(o.regions as string[]).includes(f.region)) return false;
       if (f.format === "online" && o.format === "offline") return false;
       if (f.format === "offline" && o.format === "online") return false;
       if (f.format === "hybrid" && o.format !== "hybrid") return false;
@@ -102,7 +110,7 @@ export function Catalog({ items, directions }: { items: CatalogItem[]; direction
     return sortForCatalog(filtered, today);
   }, [items, f, today]);
 
-  const activeCount = [f.q, f.dir, f.age, f.format, f.deadline].filter(Boolean).length + (f.hideClosed ? 1 : 0);
+  const activeCount = [f.q, f.dir, f.age, f.region, f.format, f.deadline].filter(Boolean).length + (f.hideClosed ? 1 : 0);
   const closedFrom = result.findIndex((o) => getStatus(o, today) === "closed");
 
   return (
@@ -162,6 +170,21 @@ export function Catalog({ items, directions }: { items: CatalogItem[]; direction
             )}
           </div>
           <p id={`${ids.age}-hint`} className="mt-1.5 text-sm text-graphite">Можливості без вказаного віку теж показуємо.</p>
+        </div>
+
+        <div>
+          <label htmlFor={ids.region} className="font-display text-lg font-black italic">Моя область</label>
+          <select
+            id={ids.region}
+            value={f.region}
+            onChange={(e) => update({ region: e.target.value })}
+            aria-describedby={`${ids.region}-hint`}
+            className="mt-2 min-h-12 w-full rounded-xl border-2 border-ink bg-white px-3 text-base"
+          >
+            <option value="">Будь-яка</option>
+            {PLACES.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+          <p id={`${ids.region}-hint`} className="mt-1.5 text-sm text-graphite">Онлайн, всеукраїнські й закордонні теж показуємо.</p>
         </div>
 
         <fieldset>

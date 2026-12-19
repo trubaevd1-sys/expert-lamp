@@ -4,13 +4,14 @@
  */
 import type { Opportunity } from "./schema";
 
-export type StatusKey = "open" | "closing" | "upcoming" | "running" | "ongoing" | "waiting" | "closed" | "unknown";
+export type StatusKey = "open" | "closing" | "upcoming" | "running" | "soon" | "ongoing" | "waiting" | "closed" | "unknown";
 
 export const STATUS_LABEL: Record<StatusKey, string> = {
   open: "Набір триває",
   closing: "Дедлайн скоро",
   upcoming: "Подія попереду",
   running: "Триває зараз",
+  soon: "Скоро відкриється",
   ongoing: "Доступно завжди",
   waiting: "Набір не оголошено",
   closed: "Завершено",
@@ -20,7 +21,7 @@ export const STATUS_LABEL: Record<StatusKey, string> = {
 /** Скільки днів до дедлайну вважаємо «скоро». */
 export const CLOSING_DAYS = 14;
 
-type Timed = Pick<Opportunity, "deadline" | "eventDate" | "endDate" | "manualStatus">;
+type Timed = Pick<Opportunity, "opensAt" | "deadline" | "eventDate" | "endDate" | "manualStatus">;
 
 /** Дата, після якої можливість завершується. */
 export function lastDay(o: Timed): string | undefined {
@@ -41,6 +42,7 @@ export function getStatus(o: Timed, today: string | null): StatusKey {
   const end = lastDay(o);
   if (today && end && end < today) return "closed";
   if (o.manualStatus === "waiting") return "waiting";
+  if (today && o.opensAt && o.opensAt > today) return "soon";
   if (!end) return "ongoing";
   if (!today) return "unknown";
   if (!o.deadline) return o.eventDate && o.eventDate > today ? "upcoming" : "running";
@@ -49,7 +51,7 @@ export function getStatus(o: Timed, today: string | null): StatusKey {
 
 /** Порядок: активні з найближчим дедлайном → постійні → не оголошені → завершені. */
 export function sortForCatalog<T extends Timed & { title: string }>(items: T[], today: string | null): T[] {
-  const rank: Record<StatusKey, number> = { closing: 0, open: 0, upcoming: 0, running: 0, unknown: 0, ongoing: 1, waiting: 2, closed: 3 };
+  const rank: Record<StatusKey, number> = { closing: 0, open: 0, upcoming: 0, running: 0, unknown: 0, soon: 1, ongoing: 1, waiting: 2, closed: 3 };
   return [...items].sort((a, b) => {
     const ra = rank[getStatus(a, today)];
     const rb = rank[getStatus(b, today)];

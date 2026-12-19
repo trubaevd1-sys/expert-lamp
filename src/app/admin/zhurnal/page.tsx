@@ -8,6 +8,7 @@ const LABELS: Record<string, string> = {
   "user.role": "Зміна ролі", "user.block": "Блокування", "user.unblock": "Розблокування",
   "opportunity.create": "Нова можливість", "opportunity.update": "Редагування", "opportunity.delete": "Видалення можливості",
   "opportunity.publish": "Публікація", "opportunity.unpublish": "Знято з публікації", "opportunity.checked": "Звірено з джерелом",
+  "report.done": "Звернення опрацьовано", "report.reopen": "Звернення відкрито знову",
   "links.check": "Перевірка посилань",
 };
 

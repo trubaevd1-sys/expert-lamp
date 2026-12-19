@@ -8,6 +8,8 @@ import { toCard } from "@/lib/cards";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SaveButton } from "@/components/SaveButton";
 import { TrackButton } from "@/components/TrackButton";
+import { CalendarButton } from "@/components/CalendarButton";
+import { ReportButton } from "@/components/ReportButton";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { IconAlert, IconArrow, IconCheck, IconExternal, IconShield } from "@/components/icons";
 import { BG } from "@/lib/colors";
@@ -146,7 +148,7 @@ export default async function OpportunityPage({ params }: PageProps<"/mozhlyvost
           )}
         </div>
 
-        <aside aria-label="Коротко" className="order-first lg:order-none lg:sticky lg:top-24 lg:h-fit">
+        <aside aria-label="Коротко" className="order-first lg:order-none lg:h-fit">
           <div className="rounded-2xl border-2 border-ink bg-white p-5 shadow-[6px_6px_0_var(--color-ink)]">
             <h2 className="text-2xl">Коротко</h2>
             <dl className="mt-2">
@@ -154,12 +156,13 @@ export default async function OpportunityPage({ params }: PageProps<"/mozhlyvost
                 {o.deadline ? formatDate(o.deadline) : "Не вказано"}
                 {o.deadlineNote && <span className="mt-1 block text-sm font-normal text-graphite">{o.deadlineNote}</span>}
               </Fact>
+              {o.opensAt && <Fact label="Набір відкривається">{formatDate(o.opensAt)}</Fact>}
               {(o.eventDateText || o.eventDate) && (
                 <Fact label="Коли">{o.eventDateText ?? formatDate(o.eventDate!)}</Fact>
               )}
               {o.manualStatusNote && <Fact label="Статус">{o.manualStatusNote}</Fact>}
               <Fact label="Вік">
-                {formatAge(o)}
+                {o.ageMin === undefined && o.ageMax === undefined && o.ageNote ? o.ageNote : formatAge(o)}
                 {o.ageNote && (o.ageMin !== undefined || o.ageMax !== undefined) && (
                   <span className="mt-1 block text-sm font-normal text-graphite">{o.ageNote}</span>
                 )}
@@ -174,10 +177,12 @@ export default async function OpportunityPage({ params }: PageProps<"/mozhlyvost
               <IconExternal className="size-5 shrink-0" />
               <span className="sr-only">(відкриється в новій вкладці)</span>
             </a>
+            <CalendarButton o={{ slug: o.slug, title: o.title, opensAt: o.opensAt, deadline: o.deadline, deadlineNote: o.deadlineNote, eventDate: o.eventDate, endDate: o.endDate, manualStatus: o.manualStatus, sourceUrl: o.sourceUrl }} />
           </div>
           <p className="mt-5 text-sm text-graphite">
             <b className="text-ink">Перевірено {formatDate(o.checkedAt)}</b> за джерелом «{o.sourceName}». Умови можуть змінитися — перед подачею звір їх на офіційному сайті.
           </p>
+          {!IS_STATIC && <ReportButton slug={o.slug} />}
         </aside>
       </div>
 

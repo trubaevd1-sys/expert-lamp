@@ -60,3 +60,13 @@ export async function getOpportunityMeta() {
   const rows = await q<{ slug: string; updated_at: string; updated_by: string | null }>("SELECT slug, updated_at, updated_by FROM opportunities");
   return new Map(rows.map((r) => [r.slug, r]));
 }
+
+export type Report = { id: number; slug: string; reason: string; text: string; created_at: string; handled_at: string | null };
+
+export async function listReports() {
+  return q<Report>("SELECT id, slug, reason, text, created_at, handled_at FROM reports ORDER BY handled_at IS NOT NULL, id DESC LIMIT 200");
+}
+
+export async function countOpenReports() {
+  return Number((await q1<{ n: number }>("SELECT COUNT(*) n FROM reports WHERE handled_at IS NULL"))?.n ?? 0);
+}

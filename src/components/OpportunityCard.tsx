@@ -9,8 +9,8 @@ import { BG, type BrandColor } from "@/lib/colors";
 
 export type CardData = Pick<
   Opportunity,
-  | "slug" | "title" | "summary" | "kind" | "format" | "location" | "ageMin" | "ageMax" | "ageNote"
-  | "deadline" | "eventDate" | "endDate" | "eventDateText" | "manualStatus" | "manualStatusNote" | "directions"
+  | "slug" | "title" | "summary" | "kind" | "format" | "location" | "regions" | "ageMin" | "ageMax" | "ageNote"
+  | "opensAt" | "deadline" | "eventDate" | "endDate" | "eventDateText" | "manualStatus" | "manualStatusNote" | "directions"
 > & { color: BrandColor };
 
 export function OpportunityCard({ o, headingLevel = 3 }: { o: CardData; headingLevel?: 2 | 3 }) {

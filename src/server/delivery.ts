@@ -31,6 +31,17 @@ export async function channelAvailable(channel: Channel) {
   return channelConfigured(channel) || (await devCodesAllowed());
 }
 
+export async function sendMail(m: { to: string; subject: string; text: string; html: string; headers?: Record<string, string> }) {
+  const nodemailer = await import("nodemailer");
+  const transport = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: Number(process.env.SMTP_PORT) === 465,
+    auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+  });
+  await transport.sendMail({ from: process.env.SMTP_FROM, ...m });
+}
+
 type Result = { ok: true; devCode?: string } | { ok: false; error: string };
 
 export async function deliverCode(channel: Channel, target: string, code: string): Promise<Result> {
@@ -44,15 +55,7 @@ export async function deliverCode(channel: Channel, target: string, code: string
 
   try {
     if (channel === "email") {
-      const nodemailer = await import("nodemailer");
-      const transport = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: Number(process.env.SMTP_PORT) === 465,
-        auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
-      });
-      await transport.sendMail({
-        from: process.env.SMTP_FROM,
+      await sendMail({
         to: target,
         subject: `Код для входу: ${code}`,
         text: `${text}\n\nЯкщо ти не намагався(-лась) увійти — просто ігноруй цей лист.`,

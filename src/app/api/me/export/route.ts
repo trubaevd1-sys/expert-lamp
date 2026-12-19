@@ -12,6 +12,7 @@ export async function GET() {
     profile: { ...u, hasAvatar: undefined, avatarVersion: undefined, avatar: u.hasAvatar ? "фото збережене (WebP, 256×256)" : null },
     saved: await getSaved(u.id),
     applications: await getApplications(u.id),
+    remindersSent: await q("SELECT slug, kind, deadline, sent_at FROM reminder_log WHERE user_id = ?", [u.id]),
     sessions,
   };
   return new Response(JSON.stringify(data, null, 2), {

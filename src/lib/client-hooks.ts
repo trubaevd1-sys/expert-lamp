@@ -73,14 +73,32 @@ export function useHydrated(): boolean {
   return useSyncExternalStore(noopSubscribe, () => true, () => false);
 }
 
+/* Зміни, які сервер ще не підтвердив: список з акаунта не повинен їх затерти. */
+const unsynced = new Map<string, boolean>();
+
+const withChange = (list: string[], slug: string, on: boolean) =>
+  on ? (list.includes(slug) ? list : [...list, slug]) : list.filter((s) => s !== slug);
+
+function pushSaved(slug: string, on: boolean) {
+  return setSavedAction(slug, on)
+    .catch(() => {})
+    .then(() => {
+      if (unsynced.get(slug) === on) unsynced.delete(slug);
+    });
+}
+
 export function toggleSaved(slug: string) {
   const cur = readSaved();
   const on = !cur.includes(slug);
-  writeSaved(on ? [...cur, slug] : cur.filter((s) => s !== slug));
-  if (meState) setSavedAction(slug, on).catch(() => {});
+  writeSaved(withChange(cur, slug, on));
+  // гість — лише в браузері; поки невідомо, хто це, — чекаємо відповіді /api/me
+  if (meState === null) return;
+  unsynced.set(slug, on);
+  if (meState) pushSaved(slug, on);
 }
 
 export function clearSaved() {
+  unsynced.clear();
   writeSaved([]);
   if (meState) clearSavedAction().catch(() => {});
 }
@@ -117,16 +135,19 @@ export function refreshMe() {
       meState = j.user;
       emitMe();
       if (j.user) {
+        await Promise.all([...unsynced].map(([slug, on]) => pushSaved(slug, on)));
         const merged = await syncSavedAction(getSynced() ? [] : readSaved());
         if (merged) {
-          writeSaved(merged);
+          writeSaved([...unsynced].reduce((list, [slug, on]) => withChange(list, slug, on), merged));
           setSynced(true);
         }
       } else {
+        unsynced.clear();
         setSynced(false);
       }
     })
     .catch(() => {
+      unsynced.clear();
       meState = null;
       emitMe();
     })

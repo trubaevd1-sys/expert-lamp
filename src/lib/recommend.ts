@@ -18,7 +18,7 @@ export function recommend(opps: Opportunity[], opts: { age: number | null; inter
     const st = getStatus(o, opts.today);
     if (st === "closing") s += 4;
     if (st === "open") s += 3;
-    if (st === "waiting") s -= 3;
+    if (st === "waiting" || st === "soon") s -= 3;
     return s;
   };
   return opps

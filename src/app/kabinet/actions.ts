@@ -173,6 +173,13 @@ export async function profileAction(_prev: FormState, fd: FormData): Promise<For
   return { ok: true, message: "Збережено" };
 }
 
+export async function setRemindersAction(on: boolean) {
+  const u = await me();
+  if (on && !u.email) return { ok: false };
+  await run("UPDATE users SET reminders = ? WHERE id = ?", [on ? 1 : 0, u.id]);
+  return { ok: true };
+}
+
 const MAX_UPLOAD = 6 * 1024 * 1024;
 
 export async function avatarAction(fd: FormData): Promise<FormState> {
