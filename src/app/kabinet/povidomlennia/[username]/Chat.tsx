@@ -113,7 +113,7 @@ export function Chat({ person, initial, initialState }: { person: Person; initia
       </div>
 
       <div className="border-t border-line p-3 md:p-4">
-        {error && <p role="alert" className="mb-3 font-semibold text-[#B42318]">{error}</p>}
+        {error && <p role="alert" className="mb-3 font-semibold text-danger">{error}</p>}
         {state === "incoming" && (
           <>
             <p className="font-bold">@{person.username} хоче з тобою поговорити</p>

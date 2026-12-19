@@ -5,8 +5,11 @@ import { getDirections } from "@/lib/data";
 import { channelConfigured } from "@/server/delivery";
 import { todayKyiv } from "@/lib/status";
 import { Loading, SettingsPage } from "@/components/AppPage";
+import { COVERS, type Cover } from "@/lib/community";
+import { ThemePicker } from "../ThemePicker";
 import { AvatarUpload } from "./AvatarUpload";
 import { RemindersToggle } from "./RemindersToggle";
+import { CoverPicker } from "./CoverPicker";
 import { ProfileForm } from "./ProfileForm";
 
 export const metadata: Metadata = { title: "Профіль" };
@@ -20,6 +23,11 @@ async function Profile() {
         <div>
           <AvatarUpload src={u.hasAvatar ? `/api/avatar/${u.id}?v=${u.avatarVersion}` : null} initials={initials} />
         </div>
+      </section>
+      <section className="app-sec space-y-5">
+        <h2 className="text-xl">Вигляд</h2>
+        <CoverPicker initial={(u.cover in COVERS ? u.cover : "lime") as Cover} />
+        <ThemePicker name="theme" />
       </section>
       <section className="app-sec">
         <h2 className="text-xl">Про тебе</h2>

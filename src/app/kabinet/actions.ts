@@ -10,7 +10,7 @@ import {
 import { getOpportunities } from "@/lib/data";
 import { DIRECTION_SLUGS } from "@/lib/schema";
 import { GENDERS, GUARDIAN_AGE, MIN_AGE, REGIONS, ageOn } from "@/lib/age";
-import { contactsError } from "@/lib/community";
+import { COVERS, contactsError } from "@/lib/community";
 import { todayKyiv } from "@/lib/status";
 
 async function me() {
@@ -178,6 +178,13 @@ export async function profileAction(_prev: FormState, fd: FormData): Promise<For
     [d.firstName, d.lastName, d.bio, d.gender || null, d.region || null, d.birthDate, JSON.stringify(interests), u.id],
   );
   return { ok: true, message: "Збережено" };
+}
+
+export async function setCoverAction(cover: string) {
+  const u = await me();
+  if (!Object.hasOwn(COVERS, cover)) return { ok: false };
+  await run("UPDATE users SET cover = ? WHERE id = ?", [cover, u.id]);
+  return { ok: true };
 }
 
 export async function setRemindersAction(on: boolean) {

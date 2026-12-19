@@ -110,7 +110,8 @@ export function Header() {
       </a>
       <div className="container-page flex h-16 items-center justify-between gap-3 md:h-[4.5rem]">
         <Link href="/" className="shrink-0" aria-label="WE МОЛОДЬ — на головну">
-          <Logo width={104} priority className="h-auto w-[92px] md:w-[104px]" />
+          <Logo width={104} priority className="logo-light h-auto w-[92px] md:w-[104px]" />
+          {!IS_STATIC && <Logo dark width={104} className="logo-dark h-auto w-[92px] md:w-[104px]" />}
         </Link>
 
         <nav aria-label="Головне меню" className="hidden lg:block">

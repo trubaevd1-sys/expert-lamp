@@ -187,6 +187,7 @@ const COLUMNS: [table: string, column: string, def: string][] = [
   ["users", "username", "TEXT"],
   ["users", "username_at", "TEXT"],
   ["users", "dm_policy", "TEXT NOT NULL DEFAULT 'following'"],
+  ["users", "cover", "TEXT NOT NULL DEFAULT 'lime'"],
   ["users", "activity_seen_at", "TEXT"],
 ];
 

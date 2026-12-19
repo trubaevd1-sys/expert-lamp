@@ -11,6 +11,8 @@
   --color-flamingo: #ff8fd8;
   --color-graphite: #5e5e58;
   --color-line: #e3e3da;
+  --color-edge: #cfcfc4;
+  --color-danger: #b42318;
 
   --font-display: "Montserrat", "Arial Black", sans-serif;
   --font-sans: "Golos Text", system-ui, sans-serif;
@@ -228,14 +230,14 @@
 /* ---------- Кабінет: вигляд застосунку, тонкі лінії замість чорних рамок ---------- */
 body:has(.app-shell) > footer { display: none; }
 .app-shell .avatar { border-width: 0; }
-.app-shell .save-icon { border: 1px solid #cfcfc4; }
+.app-shell .save-icon { border: 1px solid var(--color-edge); }
 .app-shell .field {
   border: 1px solid #8a8a82;
   border-radius: 0.875rem;
-  background: #fff;
+  background: var(--color-field, #fff);
 }
 .app-shell .field:focus { border-color: var(--color-ink); }
-.app-shell .field[aria-invalid="true"] { border-color: #b42318; }
+.app-shell .field[aria-invalid="true"] { border-color: var(--color-danger); }
 .app-shell h2 { line-height: 1.1; }
 .app-shell .btn-primary {
   min-height: 2.75rem;
@@ -249,19 +251,49 @@ body:has(.app-shell) > footer { display: none; }
 .app-shell .btn-primary:hover::before { background: var(--color-lime-deep); box-shadow: none; }
 .app-shell .btn-primary:hover, .app-shell .btn-primary:active { transform: none; }
 @layer components {
-  .surface { background: #fff; border-block: 1px solid var(--color-line); margin-inline: -1.25rem; }
+  .surface { background: var(--color-white); border-block: 1px solid var(--color-line); margin-inline: -1.25rem; }
   @media (min-width: 768px) { .surface { border: 1px solid var(--color-line); border-radius: 1.5rem; margin-inline: 0; overflow: hidden; } }
   .app-sec { padding: 1.5rem 1.25rem; }
   @media (min-width: 768px) { .app-sec { padding: 1.75rem; } }
   .app-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
     min-height: 2.75rem; padding: 0.5rem 0.95rem; font-size: 1rem; border-radius: 0.875rem;
-    border: 1px solid #cfcfc4; background: #fff; font-weight: 700; transition: background 0.15s;
+    border: 1px solid var(--color-edge); background: var(--color-white); font-weight: 700; transition: background 0.15s;
   }
   .app-btn:hover { background: var(--color-paper); }
   .app-btn:disabled { opacity: 0.55; }
   .app-btn-lime { background: var(--color-lime); border-color: var(--color-lime); }
   .app-btn-lime:hover { background: var(--color-lime-deep); }
-  .app-btn-dark { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
-  .app-btn-dark:hover { background: #2c2c2a; }
+  .app-btn-dark { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-white); }
+  .app-btn-dark:hover { background: var(--color-ink); opacity: 0.85; }
 }
+
+/* ---------- Темний кабінет (типово). Світлий: <html data-cab="light">, див. THEME_SCRIPT ----------
+   Перевизначаємо змінні, тож класи bg-white, text-ink, border-line самі стають темними. */
+html:not([data-cab="light"]) body:has(.app-shell) {
+  color-scheme: dark;
+  --color-ink: #f4f4ee;
+  --color-white: #17181a;
+  --color-paper: #232427;
+  --color-line: #2c2d31;
+  --color-edge: #4a4b50;
+  --color-graphite: #a9aaa4;
+  --color-danger: #ff9d8f;
+  --color-field: #0e0f10;
+  background: #0b0b0c;
+  color: var(--color-ink);
+}
+html:not([data-cab="light"]) .app-shell { background: #0b0b0c; }
+/* Яскраві плашки лишаються яскравими в обох темах, а текст на них — чорним */
+html:not([data-cab="light"]) body:has(.app-shell) :is(.bg-lime:not(:disabled), .bg-ember, .bg-sky, .bg-flamingo, .app-btn-lime, .btn-primary, .save-icon[aria-pressed="true"]) {
+  --color-ink: #0a0a0a;
+  --color-white: #fff;
+  --color-graphite: #33332f;
+  color: #0a0a0a;
+}
+html:not([data-cab="light"]) body:has(.app-shell) .save-icon[aria-pressed="true"] { background: var(--color-lime); border-color: var(--color-lime); }
+html:not([data-cab="light"]) body:has(.app-shell) > header .bg-ink.text-lime { background: var(--color-lime); color: #0a0a0a; }
+html:not([data-cab="light"]) body:has(.app-shell) > header { border-color: var(--color-line); }
+.logo-dark { display: none; }
+html:not([data-cab="light"]) body:has(.app-shell) > header :is(.logo-light) { display: none; }
+html:not([data-cab="light"]) body:has(.app-shell) > header :is(.logo-dark) { display: block; }

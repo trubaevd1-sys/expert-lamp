@@ -9,7 +9,8 @@ import "@fontsource/golos-text/700.css";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { SITE } from "@/lib/site";
+import { IS_STATIC, SITE } from "@/lib/site";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -38,8 +39,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="uk">
+    <html lang="uk" suppressHydrationWarning>
       <body className="flex min-h-dvh flex-col">
+        {!IS_STATIC && <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />}
         <Header />
         <main id="main" className="flex-1">
           {children}

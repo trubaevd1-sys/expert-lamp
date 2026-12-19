@@ -53,7 +53,7 @@ export function OnboardForm({ today }: { today: string }) {
             <Link href="/pryvatnist" target="_blank" className="link-underline font-semibold">Політику конфіденційності</Link>.
           </span>
         </label>
-        {fe.terms && <p role="alert" className="text-sm font-semibold text-[#B42318]">{fe.terms}</p>}
+        {fe.terms && <p role="alert" className="text-sm font-semibold text-danger">{fe.terms}</p>}
         {needGuardian && (
           <>
             <label className="flex gap-3">
@@ -62,7 +62,7 @@ export function OnboardForm({ today }: { today: string }) {
                 Мені менше {GUARDIAN_AGE}. Мої батьки або опікуни знають, що я створюю акаунт, і не заперечують.
               </span>
             </label>
-            {fe.guardian && <p role="alert" className="text-sm font-semibold text-[#B42318]">{fe.guardian}</p>}
+            {fe.guardian && <p role="alert" className="text-sm font-semibold text-danger">{fe.guardian}</p>}
           </>
         )}
       </fieldset>

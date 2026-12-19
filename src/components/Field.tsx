@@ -9,10 +9,10 @@ export function Field({
       </label>
       <div className="mt-2">{children}</div>
       {hint && !error && <p id={`${name}-hint`} className="mt-1.5 text-sm text-graphite">{hint}</p>}
-      {error && <p id={`${name}-error`} role="alert" className="mt-1.5 text-sm font-semibold text-[#B42318]">{error}</p>}
+      {error && <p id={`${name}-error`} role="alert" className="mt-1.5 text-sm font-semibold text-danger">{error}</p>}
     </div>
   );
 }
 
 export const inputCls =
-  "field block min-h-12 w-full rounded-xl border-2 border-ink bg-white px-4 text-base placeholder:text-graphite aria-[invalid=true]:border-[#B42318]";
+  "field block min-h-12 w-full rounded-xl border-2 border-ink bg-white px-4 text-base placeholder:text-graphite aria-[invalid=true]:border-danger";

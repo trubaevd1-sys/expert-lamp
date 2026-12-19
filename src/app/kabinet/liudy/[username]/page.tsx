@@ -26,7 +26,7 @@ async function Content({ params }: Pick<PageProps<"/kabinet/liudy/[username]">, 
   const n = Number(m.followers);
   return (
     <div className="surface md:mt-6 lg:mt-8">
-      <ProfileHeader avatar={p.avatar} initials={p.initials} name={p.name} username={p.username} bio={m.bio} interests={getDirections().filter((d) => interests.includes(d.slug))}
+      <ProfileHeader cover={m.cover} avatar={p.avatar} initials={p.initials} name={p.name} username={p.username} bio={m.bio} interests={getDirections().filter((d) => interests.includes(d.slug))}
         meta={<p>підписників: {n}{Boolean(m.follows_me) && !own && <span className="tag ml-2 bg-lime text-ink">Підписаний(-а) на тебе</span>}</p>}
         actions={own
           ? <div className="flex flex-wrap gap-2"><Link href="/kabinet/profil" className="app-btn">Змінити профіль</Link><Link href="/kabinet/spilnota" className="app-btn">Приватність</Link></div>

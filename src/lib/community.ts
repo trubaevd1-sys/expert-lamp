@@ -63,3 +63,13 @@ export function timeAgo(iso: string, now: string): string {
   if (min < 7 * 1440) return `${Math.floor(min / 1440)} дн`;
   return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 }
+
+/** Колір обкладинки профілю. */
+export const COVERS = {
+  lime: { label: "Лайм", cls: "bg-lime" },
+  sky: { label: "Небо", cls: "bg-sky" },
+  flamingo: { label: "Фламінго", cls: "bg-flamingo" },
+  ember: { label: "Жар", cls: "bg-ember" },
+} as const;
+export type Cover = keyof typeof COVERS;
+export const coverOf = (v: string) => COVERS[v in COVERS ? (v as Cover) : "lime"];

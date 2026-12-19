@@ -117,3 +117,21 @@ function decode(raw) {
   const parts = boundary ? raw.split(`--${boundary}`).slice(1, -1) : [raw];
   return { headers, text: body(parts[0]), html: parts[1] ? body(parts[1]) : "", size: rest.length };
 }
+
+/** Написи з контрастом нижче 4.5 (великі — 3). Вимкнені кнопки й прихований текст не рахуємо. */
+export const lowContrast = (page) => page.evaluate(() => {
+  const cv = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgba = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3]));
+  const lum = (c) => c.reduce((s, v, i) => { v /= 255; return s + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); }, 0);
+  const bgOf = (e) => { const layers = []; for (let p = e; p; p = p.parentElement) { const c = rgba(getComputedStyle(p).backgroundColor); if (p.matches(".btn-primary")) c.splice(0, 4, 214, 250, 82, 1); if (c[3] > 0) layers.push(c); if (c[3] === 1) break; } return layers.reverse().reduce((b, c) => over(c, b), [255, 255, 255]); };
+  const bad = new Set(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const t = walk.currentNode.data.trim(), e = walk.currentNode.parentElement, r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    if (!t || r.width < 2 || r.height < 2 || s.visibility === "hidden" || e.closest("script,style,option,:disabled,.sr-only")) continue;
+    const bg = bgOf(e), a = lum(over(rgba(s.color), bg)), b = lum(bg), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && s.fontWeight >= 700);
+    if (k < (big ? 3 : 4.5)) bad.add(`${t.slice(0, 40)}: ${k.toFixed(1)}`);
+  }
+  return [...bad];
+});

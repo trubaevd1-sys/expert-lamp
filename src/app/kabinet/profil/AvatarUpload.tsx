@@ -83,7 +83,7 @@ export function AvatarUpload({ src, initials }: { src: string | null; initials: 
           )}
         </div>
         <p className="max-w-xs text-sm text-graphite">JPG, PNG або WebP до 6 МБ. Ми обріжемо до квадрата й приберемо з файлу геолокацію. Його бачать лише учасники спільноти, якщо ти теж у ній.</p>
-        {msg && <p role="status" className={`text-sm font-semibold ${msg.ok ? "" : "text-[#B42318]"}`}>{msg.text}</p>}
+        {msg && <p role="status" className={`text-sm font-semibold ${msg.ok ? "" : "text-danger"}`}>{msg.text}</p>}
       </div>
     </div>
   );

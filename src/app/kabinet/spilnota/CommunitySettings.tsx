@@ -47,7 +47,7 @@ export function CommunitySettings({ username, policy, children }: { username: st
       <section className="app-sec">
         <h2 className="text-xl">Вийти зі спільноти</h2>
         <p className="mt-2">Видалимо твої дописи, вподобання, підписки й усі розмови. Кабінет, збережене й трекер лишаться.</p>
-        <button type="button" disabled={busy} className="app-btn mt-4 text-[#B42318]"
+        <button type="button" disabled={busy} className="app-btn mt-4 text-danger"
           onClick={() => { if (confirm("Видалити всі твої дописи й розмови назавжди?")) start(async () => { await leaveAction(); refreshMe(); router.replace("/kabinet"); }); }}>
           Вийти зі спільноти
         </button>

@@ -113,7 +113,7 @@ export function LoginForm({ available }: { available: Record<Channel, boolean> }
             placeholder="••••••"
           />
         </label>
-        {error && <p id="login-error" role="alert" className="font-semibold text-[#B42318]">{error}</p>}
+        {error && <p id="login-error" role="alert" className="font-semibold text-danger">{error}</p>}
         <button type="submit" className="btn-primary w-full justify-center" disabled={pending || code.length !== 6}>
           {pending ? "Перевіряємо…" : "Увійти"} <IconArrow />
         </button>
@@ -168,7 +168,7 @@ export function LoginForm({ available }: { available: Record<Channel, boolean> }
           {channel === "email" ? "Надішлемо лист з кодом. Пароль не потрібен." : "Надішлемо SMS з кодом. Тільки українські номери."}
         </span>
       </label>
-      {error && <p id="login-error" role="alert" className="font-semibold text-[#B42318]">{error}</p>}
+      {error && <p id="login-error" role="alert" className="font-semibold text-danger">{error}</p>}
       <button type="submit" className="btn-primary w-full justify-center" disabled={pending || wait > 0}>
         {pending ? "Надсилаємо…" : wait > 0 ? `Зачекай ${wait} с` : "Отримати код"} <IconArrow />
       </button>

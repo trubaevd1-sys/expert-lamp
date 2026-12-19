@@ -35,16 +35,17 @@ export async function canSeeProfile(viewer: SessionUser, id: string) {
 
 /* ---------- Люди ---------- */
 
-type Member = PersonRow & { bio: string; interests: string; birth_date: string; dm_policy: DmPolicy };
+type Member = PersonRow & { bio: string; interests: string; birth_date: string; dm_policy: DmPolicy; cover: string };
 
 /** Учасник за юзернеймом. Хто заблокував глядача, для нього не існує; кого заблокував глядач — видно, щоб розблокувати. */
 export async function findMember(viewerId: string, username: string) {
-  return q1<Member & { i_blocked: number; following: number; follows_me: number; followers: number }>(
-    `SELECT ${PERSON}, u.bio, u.interests, u.birth_date, u.dm_policy,
+  return q1<Member & { i_blocked: number; following: number; follows_me: number; followers: number; posts: number }>(
+    `SELECT ${PERSON}, u.bio, u.interests, u.birth_date, u.dm_policy, u.cover,
             EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ?1 AND blocked_id = u.id) AS i_blocked,
             EXISTS (SELECT 1 FROM follows WHERE follower_id = ?1 AND followee_id = u.id) AS following,
             EXISTS (SELECT 1 FROM follows WHERE follower_id = u.id AND followee_id = ?1) AS follows_me,
-            (SELECT COUNT(*) FROM follows WHERE followee_id = u.id) AS followers
+            (SELECT COUNT(*) FROM follows WHERE followee_id = u.id) AS followers,
+            (SELECT COUNT(*) FROM posts WHERE user_id = u.id AND parent_id IS NULL AND deleted = 0 AND hidden = 0) AS posts
        FROM users u WHERE u.username = ?2 AND u.status = 'active'
         AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocker_id = u.id AND blocked_id = ?1)`,
     [viewerId, username.toLowerCase()],

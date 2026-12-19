@@ -54,3 +54,10 @@ export function pluralYears(n: number): string {
   if (b >= 2 && b <= 4) return `${n} роки`;
   return `${n} років`;
 }
+
+const RULES = new Intl.PluralRules("uk");
+/** Слово в потрібній формі: plural(2, "допис", "дописи", "дописів") → «дописи». */
+export function plural(n: number, one: string, few: string, many: string) {
+  const r = RULES.select(n);
+  return r === "one" ? one : r === "few" ? few : many;
+}

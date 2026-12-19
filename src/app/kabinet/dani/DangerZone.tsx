@@ -41,7 +41,7 @@ export function DeleteAccount() {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="app-btn text-[#B42318]">
+      <button type="button" onClick={() => setOpen(true)} className="app-btn text-danger">
         <IconTrash className="size-5" /> Видалити акаунт
       </button>
     );
@@ -53,7 +53,7 @@ export function DeleteAccount() {
         <span className="text-sm font-semibold">Напиши <b>ВИДАЛИТИ</b>, щоб підтвердити</span>
         <input name="confirm" autoComplete="off" className="field mt-1 block min-h-12 w-full px-3" />
       </label>
-      {state.error && <p role="alert" className="font-semibold text-[#7A0F0F]">{state.error}</p>}
+      {state.error && <p role="alert" className="font-semibold text-danger">{state.error}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={pending} className="app-btn app-btn-dark">
           {pending ? "Видаляємо…" : "Видалити назавжди"}

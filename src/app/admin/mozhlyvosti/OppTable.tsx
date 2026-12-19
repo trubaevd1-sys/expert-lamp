@@ -74,10 +74,10 @@ export function OppTable({ rows }: { rows: Row[] }) {
                   <span className={`tag ${r.published ? "bg-lime" : "bg-paper"}`}>{r.published ? "Опубліковано" : "Чернетка"}</span>
                   <div className="mt-1 text-xs text-graphite">{r.status}</div>
                 </td>
-                <td className={`p-3 ${r.daysSince > 30 ? "font-bold text-[#B42318]" : ""}`}>{r.checkedAt}<div className="text-xs font-normal text-graphite">{r.daysSince} дн. тому</div></td>
+                <td className={`p-3 ${r.daysSince > 30 ? "font-bold text-danger" : ""}`}>{r.checkedAt}<div className="text-xs font-normal text-graphite">{r.daysSince} дн. тому</div></td>
                 <td className="p-3">
                   <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline">Відкрити <IconExternal className="size-3.5" /></a>
-                  {r.link && <div className={`text-xs ${r.link.ok ? "text-graphite" : "font-bold text-[#B42318]"}`}>{r.link.ok ? `✓ ${r.link.status}` : `✗ ${r.link.status ?? r.link.error}`}</div>}
+                  {r.link && <div className={`text-xs ${r.link.ok ? "text-graphite" : "font-bold text-danger"}`}>{r.link.ok ? `✓ ${r.link.status}` : `✗ ${r.link.status ?? r.link.error}`}</div>}
                 </td>
                 <td className="p-3">
                   <div className="flex flex-wrap justify-end gap-2">

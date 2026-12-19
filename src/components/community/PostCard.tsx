@@ -62,7 +62,7 @@ export function PostCard({ p, now, main = false, line = false, onDeleted }: { p:
           </p>
           <p className={`mt-0.5 whitespace-pre-wrap [overflow-wrap:anywhere] ${main ? "text-xl" : "text-[1.05rem]"} [&_a]:relative [&_a]:z-10`}><RichText text={p.text} /></p>
           {p.opp && (
-            <Link href={`/mozhlyvosti/${p.opp.slug}`} className="relative z-10 mt-3 block rounded-2xl border border-line border-l-[6px] border-l-lime bg-white px-4 py-2.5 font-bold hover:bg-paper">
+            <Link href={`/mozhlyvosti/${p.opp.slug}`} className="relative z-10 mt-3 block rounded-2xl border-l-[6px] border-l-lime bg-paper px-4 py-3 font-bold hover:underline">
               <span className="block text-xs font-medium text-graphite">Про можливість</span>{p.opp.title}
             </Link>
           )}

@@ -47,7 +47,7 @@ export function ProfileForm({ p, directions, today }: { p: P; directions: { slug
           {Object.entries(GENDERS).map(([k, v]) => (
             <label key={k} className="cursor-pointer">
               <input type="radio" name="gender" value={k} defaultChecked={p.gender === k} className="peer sr-only" />
-              <span className="inline-flex min-h-11 items-center rounded-full border border-[#cfcfc4] bg-white px-4 font-medium peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+              <span className="inline-flex min-h-11 items-center rounded-full border border-edge bg-white px-4 font-medium peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
                 {v}
               </span>
             </label>
@@ -66,7 +66,7 @@ export function ProfileForm({ p, directions, today }: { p: P; directions: { slug
           {directions.map((d) => (
             <label key={d.slug} className="cursor-pointer">
               <input type="checkbox" name="interests" value={d.slug} defaultChecked={p.interests.includes(d.slug)} className="peer sr-only" />
-              <span className="inline-flex min-h-10 items-center rounded-full border border-[#cfcfc4] bg-white px-3.5 text-sm font-medium peer-checked:border-lime peer-checked:bg-lime peer-checked:font-bold peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+              <span className="inline-flex min-h-10 items-center rounded-full border border-edge bg-white px-3.5 text-sm font-medium peer-checked:border-lime peer-checked:bg-lime peer-checked:font-bold peer-checked:text-[#0a0a0a] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
                 {d.title}
               </span>
             </label>

@@ -28,11 +28,3 @@ export function recommend(opps: Opportunity[], opts: { age: number | null; inter
     .slice(0, opts.limit ?? 6)
     .map((x) => x.o);
 }
-
-/** «Мій шлях»: який напрям до якого кроку належить. */
-export const PATH_STEPS = [
-  { key: "learn", title: "Навчання", dirs: ["osvita", "ai"], color: "bg-sky" },
-  { key: "exp", title: "Досвід", dirs: ["robota", "volonterstvo", "portfolio"], color: "bg-ember" },
-  { key: "team", title: "Команда", dirs: ["podii", "startapy", "spilnota", "mizhnarodne"], color: "bg-flamingo" },
-  { key: "project", title: "Проєкт", dirs: ["granty", "fond"], color: "bg-lime" },
-] as const;

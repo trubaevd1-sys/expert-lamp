@@ -38,7 +38,7 @@ export function ReportButton({ slug }: { slug: string }) {
         <textarea name="text" rows={3} maxLength={500} className="mt-1 block w-full rounded-xl border-2 border-ink bg-white px-3 py-2 text-base" />
       </label>
       <p className="text-sm text-graphite">Не пиши тут особисті дані: ми не відповідаємо на ці повідомлення, а лише виправляємо сторінку.</p>
-      {state.error && <p role="alert" className="text-sm font-semibold text-[#B42318]">{state.error}</p>}
+      {state.error && <p role="alert" className="text-sm font-semibold text-danger">{state.error}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={pending} className="min-h-11 rounded-full border-2 border-ink bg-ink px-5 font-bold text-white">{pending ? "Надсилаємо…" : "Надіслати"}</button>
         <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-full border-2 border-ink bg-white px-4 font-bold">Скасувати</button>

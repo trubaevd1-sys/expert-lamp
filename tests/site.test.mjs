@@ -5,7 +5,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { createClient } from "@libsql/client";
 import sharp from "sharp";
-import { clickText, launch, newPage, overflow, wideElements, seeText, setField, settled } from "./helpers.mjs";
+import { clickText, launch, newPage, lowContrast, overflow, wideElements, seeText, setField, settled } from "./helpers.mjs";
 
 const BASE = process.env.BASE_URL;
 const DIR = process.env.TEST_DIR;
@@ -346,6 +346,40 @@ test("спільнота: юзернейм, дописи, відповіді, п
 
   // гість не бачить нічого зі спільноти
   for (const u of ["/kabinet/stichka", `/kabinet/stichka/${post}`, "/kabinet/liudy/olia_test"]) assert.ok(!(await (await fetch(BASE + u)).text()).includes("Шукаю команду!"), u);
+});
+
+test("вигляд кабінету: тема й колір профілю", async () => {
+  const bg = () => user.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const pick = (v) => user.$eval(`input[name="${v[0]}"][value="${v[1]}"]`, (e) => e.click());
+  await user.open(`${BASE}/kabinet/profil`);
+  assert.equal(await bg(), "rgb(11, 11, 12)", "типово темна");
+  await pick(["theme", "light"]);
+  assert.equal(await bg(), "rgb(255, 255, 255)");
+  await user.open(`${BASE}/kabinet`);
+  assert.equal(await bg(), "rgb(255, 255, 255)", "вибір зберігся");
+  await user.open(`${BASE}/kabinet/profil`);
+  await pick(["theme", "dark"]);
+  await pick(["cover", "sky"]);
+  await seeText(user, "Колір збережено");
+  assert.equal((await one("SELECT cover FROM users WHERE username = 'olia_test'")).cover, "sky");
+  await user.open(`${BASE}/`);
+  assert.equal(await bg(), "rgb(255, 255, 255)", "решта сайту лишається світлою");
+  await user.open(`${BASE}/kabinet`);
+  await seeText(user, "Наступний крок");
+  await seeText(user, "Перший допис : отримано");
+
+  // текст має читатися в обох темах: рахуємо контраст кожного видимого напису
+  const faint = {};
+  for (const theme of ["dark", "light"]) {
+    await user.evaluate((t) => localStorage.setItem("we-cab-theme", t), theme);
+    for (const u of ["/kabinet", "/kabinet/profil", "/kabinet/stichka", "/kabinet/zayavky", "/kabinet/spilnota", "/kabinet/dani", "/kabinet/aktyvnist", "/kabinet/liudy?q=ma"]) {
+      await user.open(BASE + u);
+      const bad = await lowContrast(user);
+      if (bad.length) faint[`${theme} ${u}`] = bad;
+    }
+  }
+  await user.evaluate(() => localStorage.removeItem("we-cab-theme"));
+  assert.deepEqual(faint, {});
 });
 
 test("листування: запит, прийняття, вік, блокування", async () => {
