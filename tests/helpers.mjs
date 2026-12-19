@@ -1,0 +1,103 @@
+import fs from "node:fs";
+import net from "node:net";
+import puppeteer from "puppeteer-core";
+
+const CHROME = [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find((p) => p && fs.existsSync(p));
+
+export function launch() {
+  if (!CHROME) throw new Error("Не знайдено Chrome. Вкажи шлях у CHROME_PATH");
+  return puppeteer.launch({ executablePath: CHROME, args: ["--no-sandbox", "--disable-dev-shm-usage"], protocolTimeout: 60_000 });
+}
+
+/** Сторінка, що збирає помилки JS і чекає, поки React оживить кнопки. */
+export async function newPage(context, { width = 1440, height = 900 } = {}) {
+  const page = await context.newPage();
+  await page.setViewport({ width, height });
+  page.setDefaultTimeout(20_000);
+  page.problems = [];
+  page.on("pageerror", (e) => page.problems.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") page.problems.push(`console: ${m.text()} ${m.location().url ?? ""}`); });
+  page.on("dialog", (d) => d.accept());
+  page.open = async (url) => {
+    const r = await page.goto(url, { waitUntil: "load" });
+    await settled(page);
+    return r;
+  };
+  return page;
+}
+
+/** Не networkidle: Next тримає передзавантаження сторінок відкритими. */
+export async function settled(page) {
+  await page.waitForFunction(() => {
+    const el = document.querySelector("header a, header button");
+    const live = el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
+    const skeleton = [...document.querySelectorAll("main .animate-pulse")].some((e) => !e.closest("[data-status]"));
+    return live && !skeleton;
+  });
+}
+
+export const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** Клік по кнопці або посиланню за текстом. */
+export async function clickText(page, text, root = "main") {
+  const h = await page.waitForFunction((t, r) => [...document.querySelectorAll(`${r} button, ${r} a, ${r} label`)].find((e) => e.textContent.trim().includes(t) && !e.disabled && e.getClientRects().length > 0), {}, text, root);
+  await h.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await h.click();
+}
+
+export const seeText = (page, text, root = "main") =>
+  page.waitForFunction((t, r) => document.querySelector(r)?.innerText.replace(/\s+/g, " ").includes(t), {}, text, root).catch(() => {
+    throw new Error(`Не з'явився текст «${text}» на ${page.url()}`);
+  });
+
+/** Значення в полі React (зокрема type=date). */
+export const setField = (page, selector, value) =>
+  page.$eval(selector, (el, v) => {
+    const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement : el.tagName === "SELECT" ? HTMLSelectElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(proto.prototype, "value").set.call(el, v);
+    el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+  }, value);
+
+/** Поштовий сервер для тестів: нікуди не надсилає, лише складає листи. */
+export function fakeSmtp() {
+  const mails = [];
+  const server = net.createServer((s) => {
+    s.on("error", () => {});
+    let data = false, buf = "", to = "";
+    const say = (l) => s.write(l + "\r\n");
+    say("220 test");
+    s.on("data", (c) => {
+      buf += c.toString("utf8");
+      for (;;) {
+        if (data) {
+          const i = buf.indexOf("\r\n.\r\n");
+          if (i < 0) return;
+          mails.push({ to, ...decode(buf.slice(0, i)) });
+          buf = buf.slice(i + 5); data = false; say("250 ok");
+          continue;
+        }
+        const i = buf.indexOf("\r\n");
+        if (i < 0) return;
+        const l = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (/^RCPT TO/i.test(l)) to = l.match(/<(.*?)>/)[1];
+        if (/^DATA/i.test(l)) { data = true; say("354 go"); } else if (/^QUIT/i.test(l)) { say("221 bye"); s.end(); } else say("250 ok");
+      }
+    });
+  });
+  return { server, mails };
+}
+
+function decode(raw) {
+  const [head, ...rest] = raw.split("\r\n\r\n");
+  const boundary = raw.match(/boundary="(.+?)"/)?.[1];
+  const headers = head.replace(/\r\n[ \t]+/g, " ");
+  const body = (part) => {
+    const j = part.indexOf("\r\n\r\n");
+    const t = part.slice(j + 4);
+    if (/base64/i.test(part.slice(0, j))) return Buffer.from(t, "base64").toString("utf8");
+    if (/quoted-printable/i.test(part.slice(0, j))) return Buffer.from(t.replace(/=\r\n/g, "").replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))), "latin1").toString("utf8");
+    return t;
+  };
+  const parts = boundary ? raw.split(`--${boundary}`).slice(1, -1) : [raw];
+  return { headers, text: body(parts[0]), html: parts[1] ? body(parts[1]) : "", size: rest.length };
+}

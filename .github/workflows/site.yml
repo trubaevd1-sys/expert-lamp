@@ -1,0 +1,70 @@
+# Перевіряє кожну зміну, а після push у main оновлює сайт на GitHub Pages (гілка gh-pages).
+name: Сайт
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+  SITE_URL: https://trubaevd1-sys.github.io/expert-lamp
+  # slug через кому — тимчасово не публікувати (джерело не відкривається)
+  EXCLUDE: yedynyi-portal-vakansii
+jobs:
+  full:
+    name: Повна версія
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+  static:
+    name: Статична версія
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build:pages
+      - run: npm test -- --pages
+      - uses: actions/upload-artifact@v4
+        with: { name: out, path: out, include-hidden-files: true, retention-days: 3 }
+  publish:
+    name: Публікація
+    needs: [full, static]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: out, path: out }
+      - name: Оновити гілку gh-pages
+        working-directory: out
+        run: |
+          test -f index.html && test -f .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Сайт з ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+      # push від імені Actions сам не запускає збірку Pages
+      - name: Запустити публікацію
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"

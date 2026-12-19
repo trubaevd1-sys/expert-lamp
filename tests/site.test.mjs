@@ -1,0 +1,336 @@
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { createClient } from "@libsql/client";
+import sharp from "sharp";
+import { clickText, launch, newPage, overflow, seeText, setField, settled } from "./helpers.mjs";
+
+const BASE = process.env.BASE_URL;
+const DIR = process.env.TEST_DIR;
+const SLUG = "cs50-cybersecurity";
+const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv" }).format(new Date(Date.now() + n * 86400_000));
+const born = (years) => `${Number(day(0).slice(0, 4)) - years}-01-01`;
+let browser, db, user, admin;
+
+before(async () => {
+  browser = await launch();
+  db = createClient({ url: `file:${path.join(DIR, "data/wemolod.db")}`, timeout: 5000 });
+});
+after(async () => { await browser?.close(); db?.close(); });
+
+const one = async (sql, ...args) => (await db.execute({ sql, args })).rows[0];
+async function until(fn, what, ms = 10_000) {
+  for (const end = Date.now() + ms; ;) {
+    const v = await fn();
+    if (v) return v;
+    if (Date.now() > end) throw new Error(`Не дочекались: ${what}`);
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+const mailTo = (to) => until(async () => (await (await fetch(process.env.INBOX_URL)).json()).filter((m) => m.to === to).at(-1), `лист для ${to}`);
+const guest = async (opts) => newPage(await browser.createBrowserContext(), opts);
+
+async function requestCode(page, email) {
+  await page.open(`${BASE}/uviyty`);
+  await page.type('input[type="email"]', email);
+  await clickText(page, "Отримати код");
+  await page.waitForSelector('input[autocomplete="one-time-code"]');
+  return (await mailTo(email)).text.match(/\b\d{6}\b/)[0];
+}
+async function login(email, birth, { guardian } = {}) {
+  const page = await guest();
+  const code = await requestCode(page, email);
+  await page.type('input[autocomplete="one-time-code"]', code);
+  await page.waitForSelector("#firstName");
+  await page.type("#firstName", "Тест");
+  await page.type("#lastName", "Тестенко");
+  await setField(page, "#birthDate", birth);
+  await page.click('input[name="terms"]');
+  if (guardian) { await page.waitForSelector('input[name="guardian"]'); await page.click('input[name="guardian"]'); }
+  await clickText(page, "Готово");
+  await page.waitForFunction(() => location.pathname === "/kabinet");
+  return page;
+}
+
+test("гість: пошук, фільтри й збережене", async () => {
+  const p = await guest();
+  await p.open(`${BASE}/mozhlyvosti`);
+  const count = () => p.$eval('[aria-live="polite"] span', (e) => Number(e.textContent));
+  const all = await count();
+  assert.ok(all >= 30, `можливостей ${all}`);
+  await p.type('input[type="search"]', "кібербезпеки");
+  await p.waitForFunction((n) => Number(document.querySelector('[aria-live="polite"] span').textContent) < n, {}, all);
+  assert.match(p.url(), /q=/);
+  await clickText(p, "Скинути фільтри");
+
+  // область: ховає тільки те, куди треба їхати в іншу
+  const cards = () => p.$$eval("main article h3", (h) => h.map((x) => x.textContent));
+  assert.ok((await cards()).some((t) => t.includes("Українська академія лідерства")));
+  await p.select("main select", "Одеська");
+  await p.waitForFunction(() => !document.querySelector("main").innerText.includes("Українська академія лідерства"));
+  assert.ok((await cards()).some((t) => t.includes("CERN")), "закордонні лишаються");
+  await p.open(`${BASE}/mozhlyvosti?region=${encodeURIComponent("Львівська")}`);
+  assert.equal(await p.$eval("main select", (e) => e.value), "Львівська");
+  assert.ok((await cards()).some((t) => t.includes("Українська академія лідерства")));
+
+  await p.open(`${BASE}/mozhlyvosti/${SLUG}`);
+  await clickText(p, "Зберегти");
+  await p.open(`${BASE}/zberezhene`);
+  await seeText(p, "кібербезпеки");
+  assert.deepEqual(p.problems, []);
+  await p.browserContext().close();
+});
+
+test("календар: файл і Google", async () => {
+  const p = await guest();
+  await p.evaluateOnNewDocument(() => {
+    const orig = URL.createObjectURL;
+    URL.createObjectURL = (b) => { b.text().then((t) => { window.__ics = t; }); return orig(b); };
+    HTMLAnchorElement.prototype.click = function () { window.__name = this.download; };
+  });
+  await p.open(`${BASE}/mozhlyvosti/visegrad-scholarship-2027`);
+  const { deadline } = JSON.parse(fs.readFileSync("content/opportunities/visegrad-scholarship-2027.json"));
+  if (deadline >= day(0)) {
+    await clickText(p, "Дедлайн у календар");
+    const ics = await p.waitForFunction(() => window.__ics).then((h) => h.jsonValue());
+    assert.ok(ics.includes(`DTSTART;VALUE=DATE:${deadline.replaceAll("-", "")}`));
+    assert.equal(await p.evaluate(() => window.__name), "visegrad-scholarship-2027.ics");
+    assert.ok(await p.$('a[href^="https://calendar.google.com/"]'));
+  }
+  await p.open(`${BASE}/mozhlyvosti/${SLUG}`); // без дати — без кнопки
+  assert.ok(!(await p.$('a[href^="https://calendar.google.com/"]')));
+  await p.browserContext().close();
+});
+
+test("вхід: неправильний код, потім правильний", async () => {
+  const p = await guest();
+  const code = await requestCode(p, "wrong@example.com");
+  await p.type('input[autocomplete="one-time-code"]', code === "000000" ? "111111" : "000000");
+  await seeText(p, "Невірний код");
+  await p.waitForFunction(() => { const i = document.querySelector('input[autocomplete="one-time-code"]'); return i.value === "" && !document.querySelector("form").ariaBusy?.includes("true"); });
+  await p.type('input[autocomplete="one-time-code"]', code);
+  await p.waitForSelector("#firstName");
+  // молодше 14: акаунт одразу зникає
+  await p.type("#firstName", "Мала");
+  await setField(p, "#birthDate", born(11));
+  await p.click('input[name="terms"]');
+  await clickText(p, "Готово");
+  await p.waitForFunction(() => location.pathname === "/uviyty/zarano");
+  assert.equal(await one("SELECT 1 FROM users WHERE email = 'wrong@example.com'"), undefined);
+  await p.browserContext().close();
+});
+
+test("15 років: потрібне підтвердження батьків", async () => {
+  const p = await login("teen@example.com", born(15), { guardian: true });
+  assert.equal(Number((await one("SELECT guardian_consent g FROM users WHERE email = 'teen@example.com'")).g), 1);
+  await p.browserContext().close();
+});
+
+test("телефон: код на екрані лише на localhost, нагадувань немає", async () => {
+  const p = await guest();
+  await p.open(`${BASE}/uviyty`);
+  await clickText(p, "Телефон");
+  await p.type('input[type="tel"]', "0671234567");
+  await clickText(p, "Отримати код");
+  const code = await p.waitForSelector("main b.font-mono").then((h) => h.evaluate((e) => e.textContent));
+  await p.type('input[autocomplete="one-time-code"]', code);
+  await p.waitForSelector("#firstName");
+  await p.type("#firstName", "Телефон");
+  await setField(p, "#birthDate", born(20));
+  await p.click('input[name="terms"]');
+  await clickText(p, "Готово");
+  await p.waitForFunction(() => location.pathname === "/kabinet");
+  await p.open(`${BASE}/kabinet/profil`);
+  assert.ok(await p.$eval("#nahaduvannia input", (e) => e.disabled));
+  await p.browserContext().close();
+
+  // сайт відкрито через чужий домен — код не показуємо
+  const foreign = await fetch(`${BASE}/uviyty`, { headers: { "x-forwarded-host": "evil.example" } }).then((r) => r.text());
+  assert.ok(!foreign.includes("Режим розробки"));
+});
+
+test("кабінет: профіль, фото без EXIF, трекер, експорт", async () => {
+  user = await login("user@example.com", born(20));
+  const id = (await one("SELECT id FROM users WHERE email = 'user@example.com'")).id;
+
+  await user.open(`${BASE}/kabinet/profil`);
+  await user.type("#bio", "Люблю тести");
+  await user.select("#region", "Львівська");
+  await clickText(user, "Зберегти", "main form");
+  await seeText(user, "✓ Збережено");
+  assert.equal((await one("SELECT region FROM users WHERE id = ?", id)).region, "Львівська");
+
+  const photo = path.join(DIR, "photo.jpg");
+  await sharp({ create: { width: 600, height: 400, channels: 3, background: "#f00" } }).withExif({ IFD0: { Make: "TestPhone" } }).jpeg().toFile(photo);
+  await (await user.$("#avatar-input")).uploadFile(photo);
+  await seeText(user, "Фото оновлено");
+  const avatar = Buffer.from((await one("SELECT avatar FROM users WHERE id = ?", id)).avatar);
+  const meta = await sharp(avatar).metadata();
+  assert.deepEqual([meta.format, meta.width, meta.height, meta.exif], ["webp", 256, 256, undefined]);
+  assert.equal((await fetch(`${BASE}/api/avatar/${id}`)).status, 404, "чуже фото недоступне");
+
+  await user.open(`${BASE}/mozhlyvosti/${SLUG}`);
+  await clickText(user, "Додати в трекер");
+  await seeText(user, "У трекері");
+  await clickText(user, "Зберегти");
+  await until(() => one("SELECT 1 FROM saved WHERE user_id = ? AND slug = ?", id, SLUG), "збережене в акаунті");
+  await user.open(`${BASE}/kabinet/zayavky`);
+  await user.select(`#st-${SLUG}`, "submitted");
+  await until(async () => (await one("SELECT status FROM applications WHERE user_id = ?", id)).status === "submitted", "статус заявки");
+
+  const data = await user.evaluate(() => fetch("/api/me/export").then((r) => r.json()));
+  assert.equal(data.profile.email, "user@example.com");
+  assert.equal(data.applications[0].slug, SLUG);
+  assert.deepEqual(user.problems, []);
+});
+
+test("збережене до відповіді /api/me не губиться", async () => {
+  const id = (await one("SELECT id FROM users WHERE email = 'user@example.com'")).id;
+  const saved = () => one("SELECT 1 FROM saved WHERE user_id = ? AND slug = 'prometheus'", id);
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const hold = async (req) => { if (req.url().endsWith("/api/me")) await gate; req.continue(); };
+  await user.setRequestInterception(true);
+  user.on("request", hold);
+  await user.open(`${BASE}/mozhlyvosti/prometheus`);
+  await clickText(user, "Зберегти");
+  await seeText(user, "Збережено");
+  release();
+  await until(saved, "збережене в акаунті");
+  await seeText(user, "Додати в трекер"); // відповідь уже застосовано
+  user.off("request", hold);
+  await user.setRequestInterception(false);
+  await user.open(`${BASE}/zberezhene`);
+  await seeText(user, "Prometheus");
+});
+
+test("нагадування: вмикаються, не дублюються, вимикаються з листа", async () => {
+  const id = (await one("SELECT id FROM users WHERE email = 'user@example.com'")).id;
+  await user.open(`${BASE}/kabinet/profil`);
+  assert.equal(await user.$eval("#nahaduvannia input", (e) => e.checked), false, "типово вимкнено");
+
+  // окрема можливість із дедлайном через 5 днів: створює адмін, щоб оновився кеш
+  admin = await login("admin@example.com", born(30));
+  const { status } = spawnSync(process.execPath, ["scripts/admin.mjs", "admin@example.com"], { cwd: DIR, env: process.env });
+  assert.equal(status, 0);
+  await admin.open(`${BASE}/admin/mozhlyvosti/nova`);
+  const fill = { slug: "test-deadline", title: "Тестова можливість", summary: "Короткий опис для картки", about: "Опис", ageNote: "Вік не вказано", audience: "Усі", conditions: "Немає", deadline: day(5), sourceUrl: "https://example.org/", sourceName: "Джерело" };
+  for (const [k, v] of Object.entries(fill)) await setField(admin, `[name="${k}"]`, v);
+  await admin.click('[name="directions"][value="osvita"]');
+  await admin.evaluate(() => { document.querySelector("main details").open = true; });
+  await admin.click('[name="regions"][value="Одеська"]');
+  await admin.click('[name="published"]');
+  await clickText(admin, "Зберегти");
+  await admin.waitForFunction(() => location.pathname === "/admin/mozhlyvosti/test-deadline");
+  assert.deepEqual(JSON.parse((await one("SELECT data FROM opportunities WHERE slug = 'test-deadline'")).data).regions, ["Одеська"]);
+  await until(async () => (await fetch(`${BASE}/mozhlyvosti/test-deadline`)).ok, "нова сторінка на сайті");
+
+  await user.open(`${BASE}/mozhlyvosti/test-deadline`);
+  await clickText(user, "Зберегти");
+  await until(() => one("SELECT 1 FROM saved WHERE user_id = ? AND slug = 'test-deadline'", id), "збережене");
+  await until(async () => (await fetch(`${BASE}/mozhlyvosti`).then((r) => r.text())).includes("Тестова можливість"), "каталог оновився");
+
+  const cron = (secret) => fetch(`${BASE}/api/cron/reminders`, { headers: secret ? { authorization: `Bearer ${secret}` } : {} });
+  assert.equal((await cron()).status, 404);
+  assert.equal((await cron("wrong")).status, 404);
+  assert.deepEqual(await (await cron(process.env.CRON_SECRET)).json(), { sent: 0, failed: 0 }, "без згоди не пишемо");
+
+  await user.open(`${BASE}/kabinet/profil`);
+  await user.click("#nahaduvannia input");
+  await seeText(user, "Нагадування увімкнено");
+  const both = await Promise.all([cron(process.env.CRON_SECRET), cron(process.env.CRON_SECRET)].map(async (r) => (await r).json()));
+  assert.equal(both[0].sent + both[1].sent, 1, "один лист навіть за двох запусків");
+  const mail = await until(async () => { const m = await mailTo("user@example.com"); return m.text.includes("Тестова можливість") && m; }, "нагадування");
+  assert.ok(mail.text.includes("ще 5 днів"));
+  const off = mail.text.match(/http\S+vidpyska\S+/)[0];
+
+  const g = await guest();
+  await g.goto(off);
+  assert.equal(Number((await one("SELECT reminders r FROM users WHERE id = ?", id)).r), 1, "саме відкриття не відписує");
+  await Promise.all([g.waitForNavigation(), g.click("button")]);
+  await seeText(g, "Нагадування вимкнено", "body");
+  assert.equal(Number((await one("SELECT reminders r FROM users WHERE id = ?", id)).r), 0);
+  assert.equal((await fetch(off.slice(0, -3) + "xyz", { method: "POST" })).status, 400);
+  await g.browserContext().close();
+});
+
+test("звернення про помилку: форма, ліміт, адмінка", async () => {
+  const p = await guest();
+  await p.open(`${BASE}/mozhlyvosti/${SLUG}`);
+  await clickText(p, "Повідомити про помилку");
+  await p.click('input[name="reason"][value="other"]');
+  await clickText(p, "Надіслати");
+  await seeText(p, "Напиши кількома словами");
+  await p.type('textarea[name="text"]', "<b>Посилання</b> веде не туди");
+  await clickText(p, "Надіслати");
+  await seeText(p, "Дякуємо!");
+  for (let i = 2; i <= 6; i++) {
+    await p.open(`${BASE}/mozhlyvosti/${SLUG}`);
+    await clickText(p, "Повідомити про помилку");
+    await p.click('input[name="reason"][value="link"]');
+    await clickText(p, "Надіслати");
+    await seeText(p, i <= 5 ? "Дякуємо!" : "Забагато звернень");
+  }
+  await p.browserContext().close();
+
+  await admin.open(`${BASE}/admin`);
+  await seeText(admin, "Нові звернення про помилки: 5");
+  await admin.open(`${BASE}/admin/zvernennia`);
+  await seeText(admin, "<b>Посилання</b> веде не туди");
+  await clickText(admin, "Опрацьовано");
+  await until(async () => Number((await one("SELECT COUNT(*) n FROM reports WHERE handled_at IS NOT NULL")).n) === 1, "опрацьоване звернення");
+});
+
+test("адмінка закрита для інших; пошук, журнал, видалення", async () => {
+  for (const url of ["/admin", "/admin/zvernennia", "/admin/korystuvachi", "/admin/mozhlyvosti"]) {
+    await user.open(BASE + url);
+    assert.ok(!(await user.evaluate(() => document.body.innerText)).match(/Звернення|Журнал дій|admin@example/), `${url} закрита`);
+    assert.ok(!(await (await fetch(BASE + url)).text()).includes("admin@example"), `${url} не віддає даних гостю`);
+  }
+  await admin.open(`${BASE}/admin/korystuvachi?q=${encodeURIComponent("тестенко")}`);
+  await seeText(admin, "Тестенко");
+  await admin.open(`${BASE}/admin/zhurnal`);
+  await seeText(admin, "Нова можливість");
+  await admin.open(`${BASE}/admin/mozhlyvosti/test-deadline`);
+  await clickText(admin, "Видалити");
+  await until(async () => !(await one("SELECT 1 FROM opportunities WHERE slug = 'test-deadline'")), "видалення можливості");
+  assert.deepEqual(admin.problems, []);
+});
+
+const PAGES = ["/", "/mozhlyvosti", `/mozhlyvosti/${SLUG}`, "/mozhlyvosti/visegrad-scholarship-2027", "/mozhlyvosti/global-ugrad-2027", "/napriamy", "/napriamy/osvita", "/gaidy", "/zberezhene", "/pidtrymka", "/pro-proekt", "/umovy", "/pryvatnist", "/uviyty"];
+test("немає горизонтальної прокрутки й помилок у консолі", async () => {
+  const g = await guest();
+  const sets = [[g, PAGES], [user, ["/kabinet", "/kabinet/zayavky", "/kabinet/profil", "/kabinet/dani"]], [admin, ["/admin", "/admin/mozhlyvosti", `/admin/mozhlyvosti/${SLUG}`, "/admin/zvernennia", "/admin/korystuvachi", "/admin/zhurnal"]]];
+  for (const [p, urls] of sets) {
+    p.problems.length = 0;
+    for (const width of [360, 768, 1440]) {
+      await p.setViewport({ width, height: 900 });
+      for (const u of urls) {
+        assert.ok([200, 304].includes((await p.open(BASE + u)).status()), u);
+        assert.ok((await overflow(p)) <= 0, `${u} ширший за екран ${width}`);
+      }
+    }
+    assert.deepEqual(p.problems, []);
+  }
+});
+
+test("резервна копія й видалення акаунта", async () => {
+  const r = spawnSync(process.execPath, ["scripts/backup.mjs"], { cwd: DIR, env: process.env, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const [file] = fs.readdirSync(path.join(DIR, "data/backups"));
+  const copy = createClient({ url: `file:${path.join(DIR, "data/backups", file)}` });
+  assert.ok(Number((await copy.execute("SELECT COUNT(*) n FROM users")).rows[0].n) >= 3);
+  copy.close();
+
+  const id = (await one("SELECT id FROM users WHERE email = 'user@example.com'")).id;
+  await user.open(`${BASE}/kabinet/dani`);
+  await clickText(user, "Видалити акаунт");
+  await user.type('input[name="confirm"]', "видалити");
+  await clickText(user, "Видалити назавжди");
+  await user.waitForFunction(() => location.pathname === "/");
+  await settled(user);
+  for (const t of ["saved", "applications", "sessions", "reminder_log"]) assert.equal(Number((await one(`SELECT COUNT(*) n FROM ${t} WHERE user_id = ?`, id)).n), 0, t);
+  assert.equal(await one("SELECT 1 FROM users WHERE id = ?", id), undefined);
+});
