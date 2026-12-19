@@ -3,13 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireUserPage } from "@/server/page-guards";
 import { getApplications, getSaved } from "@/server/account";
-import { findMember, getUnread } from "@/server/community";
+import { findMember, getTeamsFor, getUnread } from "@/server/community";
 import { getDirections, getOpportunities } from "@/lib/data";
 import { ageOn } from "@/lib/age";
 import { getStatus, todayKyiv, daysBetween, STATUS_LABEL } from "@/lib/status";
 import { recommend } from "@/lib/recommend";
 import { formatDate, plural, pluralDays, pluralYears } from "@/lib/format";
 import { Loading } from "@/components/AppPage";
+import { Avatar } from "@/components/Avatar";
 import { ProfileHeader } from "@/components/community/ProfileHeader";
 import { SaveButton } from "@/components/SaveButton";
 import { IconArrow, IconBookmark, IconCalendar, IconCamera, IconChat, IconCheck, IconGear, IconTasks, IconUser } from "@/components/icons";
@@ -28,6 +29,7 @@ async function Dashboard() {
     .filter((o) => o.deadline && ["open", "closing"].includes(getStatus(o, today)))
     .sort((a, b) => a.deadline!.localeCompare(b.deadline!))
     .slice(0, 4);
+  const teams = u.username ? await getTeamsFor(u.id, mine.map((o) => o.slug)) : [];
   const recs = recommend(opps, { age, interests: u.interests, exclude: mine.map((o) => o.slug), today });
 
   const initials = ((u.firstName[0] ?? "") + (u.lastName[0] ?? "")).toUpperCase() || "Я";
@@ -72,7 +74,7 @@ async function Dashboard() {
       <div className="min-w-0 space-y-5">
         <div className="surface">
           <ProfileHeader cover={u.cover} avatar={u.hasAvatar ? `/api/avatar/${u.id}?v=${u.avatarVersion}` : null} initials={initials} name={`${u.firstName} ${u.lastName}`.trim()} username={u.username} bio={u.bio}
-            interests={getDirections().filter((d) => u.interests.includes(d.slug))}
+            interests={getDirections().filter((d) => u.interests.includes(d.slug)).map((d) => d.title)} skills={u.skills}
             meta={
               <p className="flex flex-wrap gap-x-4 gap-y-1">
                 {self && <span><b className="text-ink">{Number(self.followers)}</b> {plural(Number(self.followers), "підписник", "підписники", "підписників")}</span>}
@@ -132,7 +134,7 @@ async function Dashboard() {
           </div>
           <p className="px-5 pb-3 text-sm text-graphite md:px-7">{age !== null ? `Підходить для віку ${pluralYears(age)}` : "Підбірка"}{u.interests.length ? " і твоїх інтересів" : ""}.</p>
           {recs.length === 0 ? (
-            <p className="border-t border-line px-5 py-6 md:px-7">Поки нічого нового — ти вже все зберіг(-ла)!</p>
+            <p className="border-t border-line px-5 py-6 md:px-7">Поки нічого нового: усе цікаве вже збережено!</p>
           ) : (
             <ul className="pb-2">
               {recs.slice(0, 5).map((o) => (
@@ -150,6 +152,25 @@ async function Dashboard() {
       </div>
 
       <div className="min-w-0 space-y-5">
+        {teams.length > 0 && (
+          <section aria-labelledby="teams-title" className="surface">
+            <div className="flex items-baseline justify-between gap-3 px-5 pb-2 pt-5">
+              <h2 id="teams-title" className="text-xl">Шукають команду</h2>
+              <Link href="/kabinet/stichka?v=komandy" className={more}>Усі</Link>
+            </div>
+            <ul className="pb-2">
+              {teams.map((t) => (
+                <li key={t.id}>
+                  <Link href={`/kabinet/stichka/${t.id}`} className="flex gap-3 px-5 py-3 hover:bg-paper">
+                    <Avatar src={t.author!.avatar} initials={t.author!.initials} size={40} />
+                    <span className="min-w-0"><span className="line-clamp-2 font-semibold leading-snug [overflow-wrap:anywhere]">{t.text}</span>
+                      <span className="mt-0.5 block text-sm text-graphite">{t.roles.some((r) => u.skills.includes(r)) ? "Потрібні твої навички" : t.opp ? `Для «${t.opp.title}»` : t.author!.username}</span></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section aria-labelledby="badges-title" className="surface p-5">
           <h2 id="badges-title" className="text-xl">Досягнення</h2>
           <p className="mt-1 text-sm text-graphite">{badges.filter((b) => b.on).length} з {badges.length}. Бачиш лише ти.</p>

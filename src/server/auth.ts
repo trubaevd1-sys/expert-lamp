@@ -8,7 +8,7 @@ import crypto from "node:crypto";
 import { io } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { q, q1, run, audit } from "./db";
-import type { DmPolicy } from "@/lib/community";
+import { pickSkills, type DmPolicy, type Skill } from "@/lib/community";
 
 export type Channel = "email" | "phone";
 
@@ -169,6 +169,7 @@ export type SessionUser = {
   bio: string;
   region: string | null;
   interests: string[];
+  skills: Skill[];
   hasAvatar: boolean;
   avatarVersion: number;
   role: "user" | "admin";
@@ -183,7 +184,7 @@ export type SessionUser = {
 
 type UserRow = {
   id: string; email: string | null; phone: string | null; first_name: string; last_name: string;
-  birth_date: string | null; gender: string | null; bio: string; region: string | null; interests: string;
+  birth_date: string | null; gender: string | null; bio: string; region: string | null; interests: string; skills: string;
   has_avatar: number; avatar_version: number; role: string; onboarded: number; reminders: number; username: string | null; dm_policy: string; cover: string; created_at: string; status: string;
 };
 
@@ -193,7 +194,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   if (!token) return null;
   await io(); // далі читаємо поточний час — не під час передзавантаження
   const u = await q1<UserRow>(
-    `SELECT u.id, u.email, u.phone, u.first_name, u.last_name, u.birth_date, u.gender, u.bio, u.region, u.interests,
+    `SELECT u.id, u.email, u.phone, u.first_name, u.last_name, u.birth_date, u.gender, u.bio, u.region, u.interests, u.skills,
             u.avatar IS NOT NULL AS has_avatar, u.avatar_version, u.role, u.onboarded, u.reminders, u.username, u.dm_policy, u.cover, u.created_at, u.status
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.id = ? AND s.expires_at > ?`,
@@ -204,7 +205,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   try { interests = JSON.parse(u.interests); } catch {}
   return {
     id: u.id, email: u.email, phone: u.phone, firstName: u.first_name, lastName: u.last_name,
-    birthDate: u.birth_date, gender: u.gender, bio: u.bio, region: u.region, interests,
+    birthDate: u.birth_date, gender: u.gender, bio: u.bio, region: u.region, interests, skills: pickSkills(JSON.parse(u.skills)),
     hasAvatar: Boolean(u.has_avatar), avatarVersion: Number(u.avatar_version),
     role: u.role === "admin" ? "admin" : "user", onboarded: Boolean(u.onboarded), reminders: Boolean(u.reminders), username: u.username, dmPolicy: u.dm_policy as DmPolicy, cover: u.cover, createdAt: u.created_at,
   };

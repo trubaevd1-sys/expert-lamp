@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getDirection, getOpportunities, getOpportunity } from "@/lib/data";
 import { FORMATS, KINDS } from "@/lib/schema";
@@ -11,6 +12,7 @@ import { TrackButton } from "@/components/TrackButton";
 import { CalendarButton } from "@/components/CalendarButton";
 import { ReportButton } from "@/components/ReportButton";
 import { OpportunityCard } from "@/components/OpportunityCard";
+import { TeamCount } from "@/components/community/TeamCount";
 import { IconAlert, IconArrow, IconChat, IconCheck, IconExternal, IconShield } from "@/components/icons";
 import { BG } from "@/lib/colors";
 import { IS_STATIC } from "@/lib/site";
@@ -83,7 +85,7 @@ export default async function OpportunityPage({ params }: PageProps<"/mozhlyvost
             </a>
             <SaveButton slug={o.slug} title={o.title} variant="full" />
             {!IS_STATIC && <TrackButton slug={o.slug} />}
-            {!IS_STATIC && <Link href={`/kabinet/stichka?m=${o.slug}`} className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 py-2.5 font-bold transition-colors hover:bg-lime"><IconChat className="size-5" /> Знайти команду</Link>}
+            {!IS_STATIC && <Link href={`/kabinet/stichka?m=${o.slug}`} className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 py-2.5 font-bold transition-colors hover:bg-lime"><IconChat className="size-5" /> Знайти команду <Suspense fallback={null}><TeamCount slug={o.slug} /></Suspense></Link>}
           </div>
         </div>
       </header>

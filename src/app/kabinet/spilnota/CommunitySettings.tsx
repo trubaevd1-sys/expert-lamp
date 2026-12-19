@@ -22,7 +22,7 @@ export function CommunitySettings({ username, policy, children }: { username: st
     <div className="divide-y divide-line">
       <section className="app-sec">
         <form onSubmit={keepValues(action)} className="space-y-4">
-          <Field label="Юзернейм" name="username" error={state.error} hint="Змінити можна раз на 14 днів. Учасники бачать юзернейм, ім’я, фото, «Про себе» й інтереси. Решту — ні.">
+          <Field label="Юзернейм" name="username" error={state.error} hint="Змінити можна раз на 14 днів. Учасники бачать юзернейм, ім’я, фото, «Про себе», інтереси й навички. Решту — ні.">
             <input id="username" name="username" defaultValue={username} required maxLength={21} autoComplete="off" autoCapitalize="none" spellCheck={false} className={inputCls} aria-invalid={!!state.error} />
           </Field>
           <div className="flex items-center gap-3"><button type="submit" disabled={pending} className="app-btn app-btn-lime">Зберегти</button><p role="status" className="font-semibold">{state.ok && "✓ Збережено"}</p></div>
@@ -46,7 +46,7 @@ export function CommunitySettings({ username, policy, children }: { username: st
       {children}
       <section className="app-sec">
         <h2 className="text-xl">Вийти зі спільноти</h2>
-        <p className="mt-2">Видалимо твої дописи, вподобання, підписки й усі розмови. Кабінет, збережене й трекер лишаться.</p>
+        <p className="mt-2">Видалимо твої дописи, вподобання, підписки й усі розмови. Кабінет, збережене й трекер лишаться. Блокування теж лишаться, а повернутися перші 14 днів можна буде лише зі старим юзернеймом.</p>
         <button type="button" disabled={busy} className="app-btn mt-4 text-danger"
           onClick={() => { if (confirm("Видалити всі твої дописи й розмови назавжди?")) start(async () => { await leaveAction(); refreshMe(); router.replace("/kabinet"); }); }}>
           Вийти зі спільноти

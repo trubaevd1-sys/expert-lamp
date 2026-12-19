@@ -7,7 +7,7 @@ export const APP_STATUSES = {
   preparing: "Готую заявку",
   submitted: "Подано",
   waiting: "Чекаю результат",
-  accepted: "Пройшов(-ла)!",
+  accepted: "Ура, взяли!",
   rejected: "Не цього разу",
 } as const;
 export type AppStatus = keyof typeof APP_STATUSES;

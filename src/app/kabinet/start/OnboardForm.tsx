@@ -49,7 +49,7 @@ export function OnboardForm({ today }: { today: string }) {
         <label className="flex gap-3">
           <input type="checkbox" name="terms" className="mt-1 size-5 shrink-0 accent-ink" aria-invalid={!!fe.terms} />
           <span>
-            Я прочитав(-ла) і приймаю <Link href="/umovy" target="_blank" className="link-underline font-semibold">Умови користування</Link> та{" "}
+            Приймаю <Link href="/umovy" target="_blank" className="link-underline font-semibold">Умови користування</Link> та{" "}
             <Link href="/pryvatnist" target="_blank" className="link-underline font-semibold">Політику конфіденційності</Link>.
           </span>
         </label>

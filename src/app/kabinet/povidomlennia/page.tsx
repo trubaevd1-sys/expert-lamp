@@ -17,7 +17,7 @@ async function Content() {
     <ul className="divide-y divide-line">
       {dialogs.map((d) => (
         <li key={d.person.username}>
-          <Link href={`/kabinet/povidomlennia/${d.person.username}`} className={`flex items-center gap-3 px-5 py-4 hover:bg-paper md:px-7 ${d.unread ? "bg-lime/25" : ""}`}>
+          <Link href={`/kabinet/povidomlennia/${d.person.username}`} className={`flex items-center gap-3 px-5 py-4 hover:bg-paper md:px-7 ${d.unread ? "bg-ink/5 shadow-[inset_4px_0_0_var(--color-lime)]" : ""}`}>
             <Avatar src={d.person.avatar} initials={d.person.initials} size={52} />
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-baseline gap-x-2"><b className="break-all">{d.person.username}</b><span className="text-sm text-graphite">{timeAgo(d.at, now)}</span>{d.request && <span className="tag bg-ember">Запит</span>}</span>

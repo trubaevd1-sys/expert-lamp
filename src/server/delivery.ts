@@ -58,12 +58,12 @@ export async function deliverCode(channel: Channel, target: string, code: string
       await sendMail({
         to: target,
         subject: `Код для входу: ${code}`,
-        text: `${text}\n\nЯкщо ти не намагався(-лась) увійти — просто ігноруй цей лист.`,
+        text: `${text}\n\nЯкщо це не твоя спроба входу, просто ігноруй цей лист.`,
         html: `<div style="font-family:Arial,sans-serif;font-size:16px;color:#0A0A0A">
           <p>Твій код для входу у <b>WE МОЛОДЬ</b>:</p>
           <p style="display:inline-block;background:#D6FA52;padding:12px 20px;font-size:32px;font-weight:900;letter-spacing:6px">${code}</p>
           <p>Код діє 10 хвилин. Нікому його не повідомляй — навіть «адміністрації».</p>
-          <p style="color:#5E5E58;font-size:13px">Якщо ти не намагався(-лась) увійти — просто ігноруй цей лист.</p></div>`,
+          <p style="color:#5E5E58;font-size:13px">Якщо це не твоя спроба входу, просто ігноруй цей лист.</p></div>`,
       });
     } else {
       const res = await fetch("https://api.turbosms.ua/message/send.json", {

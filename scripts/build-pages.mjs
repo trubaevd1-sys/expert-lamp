@@ -35,6 +35,7 @@ export const clearSavedAction = async () => ({ ok: false });
 export const syncSavedAction = async (local: string[]): Promise<string[] | null> => { void local; return null; };
 export const trackAction = async (slug: string) => { void slug; return { ok: false }; };
 `);
+write("src/components/community/TeamCount.tsx", "export const TeamCount = (p: { slug: string }) => { void p; return null; };\n");
 write("src/app/mozhlyvosti/actions.ts", `export type ReportState = { ok: boolean; error?: string };
 export const reportAction = async (prev: ReportState, fd: FormData): Promise<ReportState> => { void fd; return prev; };
 `);

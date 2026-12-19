@@ -10,7 +10,7 @@ import {
 import { getOpportunities } from "@/lib/data";
 import { DIRECTION_SLUGS } from "@/lib/schema";
 import { GENDERS, GUARDIAN_AGE, MIN_AGE, REGIONS, ageOn } from "@/lib/age";
-import { COVERS, contactsError } from "@/lib/community";
+import { COVERS, NAME_RE, contactsError, pickSkills } from "@/lib/community";
 import { todayKyiv } from "@/lib/status";
 
 async function me() {
@@ -85,7 +85,7 @@ export async function untrackAction(slug: string) {
 /* ---------- Профіль ---------- */
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Вкажи дату народження");
-const nameSchema = z.string().trim().min(1, "Вкажи ім'я").max(40, "Задовге ім'я");
+const nameSchema = z.string().trim().min(1, "Вкажи ім'я").max(40, "Задовге ім'я").regex(NAME_RE, "Лише букви, апостроф або дефіс");
 
 export type FormState = { ok: boolean; error?: string; fieldErrors?: Record<string, string>; message?: string };
 
@@ -156,7 +156,7 @@ export async function profileAction(_prev: FormState, fd: FormData): Promise<For
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
-    for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] = i.message;
+    for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] ??= i.message;
     return { ok: false, fieldErrors };
   }
   const birthErr = checkBirth(parsed.data.birthDate);
@@ -174,8 +174,8 @@ export async function profileAction(_prev: FormState, fd: FormData): Promise<For
   const interests = fd.getAll("interests").map(String).filter((s) => (DIRECTION_SLUGS as readonly string[]).includes(s));
   const d = parsed.data;
   await run(
-    "UPDATE users SET first_name = ?, last_name = ?, bio = ?, gender = ?, region = ?, birth_date = ?, interests = ? WHERE id = ?",
-    [d.firstName, d.lastName, d.bio, d.gender || null, d.region || null, d.birthDate, JSON.stringify(interests), u.id],
+    "UPDATE users SET first_name = ?, last_name = ?, bio = ?, gender = ?, region = ?, birth_date = ?, interests = ?, skills = ? WHERE id = ?",
+    [d.firstName, d.lastName, d.bio, d.gender || null, d.region || null, d.birthDate, JSON.stringify(interests), JSON.stringify(pickSkills(fd.getAll("skills"))), u.id],
   );
   return { ok: true, message: "Збережено" };
 }

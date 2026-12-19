@@ -13,6 +13,7 @@ export async function GET() {
           username: u.username,
           role: u.role,
           onboarded: u.onboarded,
+          skills: u.skills,
           tracked: (await getApplications(u.id)).map((a) => a.slug),
         },
       }

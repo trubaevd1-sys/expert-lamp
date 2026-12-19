@@ -3,11 +3,11 @@
 import { z } from "zod";
 import { getSessionUser, type SessionUser } from "@/server/auth";
 import { communityPurge, db, q1, run, audit } from "@/server/db";
-import { canStartChat, findConversation, findMember, getFeed, visiblePost, type FeedFilter } from "@/server/community";
+import { canStartChat, findConversation, findMember, getFeed, saveMentions, visiblePost, type FeedFilter } from "@/server/community";
 import { getOpportunity } from "@/lib/data";
 import { GUARDIAN_AGE, ageOn } from "@/lib/age";
 import {
-  ADULT_AGE, CONTENT_REASONS, DM_POLICIES, MESSAGE_MAX, POST_MAX, contactsError, usernameError,
+  ADULT_AGE, CONTENT_REASONS, DM_POLICIES, MESSAGE_MAX, NAME_RE, POST_MAX, ROLES_MAX, contactsError, pickSkills, usernameError,
   type ActionResult, type ContentReason, type DmPolicy,
 } from "@/lib/community";
 import { todayKyiv } from "@/lib/status";
@@ -29,9 +29,18 @@ const GONE = "Цю людину не знайдено";
 
 /* ---------- Участь ---------- */
 
+async function usernameProblem(u: SessionUser, username: string): Promise<string | null> {
+  const bad = usernameError(username);
+  if (bad) return bad;
+  if (u.birthDate && username.includes(u.birthDate.slice(0, 4))) return "Тут твій рік народження, і вік побачать усі. Обери інші цифри";
+  // колишній юзернейм лишається за власником, щоб ніхто не видав себе за нього
+  if (await q1("SELECT 1 FROM users WHERE last_username = ? AND id != ?", [username, u.id])) return "Цей юзернейм уже зайнятий";
+  return null;
+}
+
 async function setUsername(userId: string, username: string): Promise<ActionResult> {
   try {
-    await run("UPDATE users SET username = ?, username_at = ? WHERE id = ?", [username, now(), userId]);
+    await run("UPDATE users SET last_username = COALESCE(username, last_username), username = ?, username_at = ? WHERE id = ?", [username, now(), userId]);
     return { ok: true };
   } catch (e) {
     if (/UNIQUE/i.test((e as Error).message)) return { ok: false, error: "Цей юзернейм уже зайнятий" };
@@ -44,8 +53,15 @@ export async function joinAction(_prev: ActionResult, fd: FormData): Promise<Act
   if (!u?.onboarded || !u.birthDate) return { ok: false, error: "Спершу заповни анкету" };
   if (u.username) return { ok: true };
   const username = String(fd.get("username") ?? "").trim().toLowerCase().replace(/^@/, "");
-  const bad = usernameError(username) ?? (contactsError(u.bio) && "У біографії є контакти. Прибери їх у профілі: біографію побачать інші");
+  const bad = (await usernameProblem(u, username))
+    ?? (contactsError(u.bio) && "У біографії є контакти. Прибери їх у профілі: біографію побачать інші")
+    ?? (NAME_RE.test(u.firstName) ? null : "Ім’я побачать інші. Залиш у ньому тільки букви — у налаштуваннях, «Про мене»");
   if (bad) return { ok: false, error: bad };
+  // вийти й одразу повернутися під іншим іменем не можна: так тікали б від блокувань і скарг
+  const before = await q1<{ last_username: string | null; username_at: string | null }>("SELECT last_username, username_at FROM users WHERE id = ?", [u.id]);
+  if (before?.last_username && before.last_username !== username && (before.username_at ?? "") > ago(USERNAME_DAYS * 24 * HOUR)) {
+    return { ok: false, error: `Перші ${USERNAME_DAYS} днів після виходу повернутися можна лише як ${before.last_username}` };
+  }
   if (fd.get("rules") !== "on") return { ok: false, error: "Потрібна згода з правилами спільноти" };
   const age = ageOn(u.birthDate, todayKyiv(new Date()));
   if (age < GUARDIAN_AGE && fd.get("guardian") !== "on") return { ok: false, error: "Потрібне підтвердження, що батьки знають" };
@@ -61,7 +77,7 @@ export async function renameAction(_prev: ActionResult, fd: FormData): Promise<A
   const u = await member();
   const username = String(fd.get("username") ?? "").trim().toLowerCase().replace(/^@/, "");
   if (username === u.username) return { ok: true };
-  const bad = usernameError(username);
+  const bad = await usernameProblem(u, username);
   if (bad) return { ok: false, error: bad };
   const last = await q1<{ username_at: string }>("SELECT username_at FROM users WHERE id = ?", [u.id]);
   if (last && last.username_at > ago(USERNAME_DAYS * 24 * HOUR)) return { ok: false, error: `Змінювати юзернейм можна раз на ${USERNAME_DAYS} днів` };
@@ -76,29 +92,42 @@ export async function setDmPolicyAction(policy: string): Promise<ActionResult> {
 
 export async function leaveAction(): Promise<ActionResult> {
   const u = await member();
-  await (await db()).batch([...communityPurge(u.id), { sql: "UPDATE users SET username = NULL, username_at = NULL WHERE id = ?", args: [u.id] }], "write");
+  await (await db()).batch([...communityPurge(u.id), { sql: "UPDATE users SET last_username = username, username = NULL, username_at = ? WHERE id = ?", args: [now(), u.id] }], "write");
   await audit(u.id, "community.leave", u.id);
   return { ok: true };
 }
 
 /* ---------- Дописи ---------- */
 
-export async function postAction(input: { text: string; parentId?: number; slug?: string; team?: boolean }): Promise<ActionResult & { id?: number }> {
+export async function postAction(input: { text: string; parentId?: number; slug?: string; team?: boolean; roles?: string[] }): Promise<ActionResult & { id?: number }> {
   const u = await member();
-  const p = z.object({ text: z.string().trim().min(1).max(POST_MAX), parentId: z.number().int().positive().optional(), slug: z.string().max(100).optional(), team: z.boolean().optional() }).safeParse(input);
+  const p = z.object({
+    text: z.string().trim().min(1).max(POST_MAX), parentId: z.number().int().positive().optional(), slug: z.string().max(100).optional(),
+    team: z.boolean().optional(), roles: z.array(z.string()).max(50).optional(),
+  }).safeParse(input);
   if (!p.success) return { ok: false, error: `Напиши від 1 до ${POST_MAX} символів` };
-  const { text, parentId, slug, team } = p.data;
+  const { text, parentId, slug } = p.data;
+  const team = Boolean(p.data.team && !parentId);
   const bad = contactsError(text);
   if (bad) return { ok: false, error: bad };
   if (parentId && !(await visiblePost(u.id, parentId))) return { ok: false, error: "Цього допису вже немає" };
   if (slug && !(await getOpportunity(slug))) return { ok: false, error: "Цієї можливості вже немає" };
   const res = await run(
-    `INSERT INTO posts (user_id, parent_id, text, slug, created_at, team) SELECT ?1, ?2, ?3, ?4, ?5, ?7
+    `INSERT INTO posts (user_id, parent_id, text, slug, created_at, team, roles) SELECT ?1, ?2, ?3, ?4, ?5, ?7, ?8
       WHERE (SELECT COUNT(*) FROM posts WHERE user_id = ?1 AND created_at > ?6) < 30`,
-    [u.id, parentId ?? null, text, parentId ? null : slug ?? null, now(), ago(HOUR), team && !parentId ? 1 : 0],
+    [u.id, parentId ?? null, text, parentId ? null : slug ?? null, now(), ago(HOUR), team ? 1 : 0, JSON.stringify(team ? pickSkills(p.data.roles).slice(0, ROLES_MAX) : [])],
   );
   if (res.rowsAffected === 0) return { ok: false, error: "Забагато дописів за годину. Зроби паузу." };
-  return { ok: true, id: Number(res.lastInsertRowid) };
+  const id = Number(res.lastInsertRowid);
+  await saveMentions(u.id, id, text);
+  return { ok: true, id };
+}
+
+/** Автор закриває пошук команди (або відкриває знову). */
+export async function teamFoundAction(id: number, found: boolean): Promise<ActionResult> {
+  const u = await member();
+  const r = await run("UPDATE posts SET found = ? WHERE id = ? AND user_id = ? AND team = 1 AND deleted = 0", [found ? 1 : 0, id, u.id]);
+  return r.rowsAffected ? { ok: true } : { ok: false, error: "Допис не знайдено" };
 }
 
 export async function deletePostAction(id: number): Promise<ActionResult> {
@@ -109,6 +138,7 @@ export async function deletePostAction(id: number): Promise<ActionResult> {
   await (await db()).batch(
     [
       { sql: "DELETE FROM post_likes WHERE post_id = ?", args: [id] },
+      { sql: "DELETE FROM mentions WHERE post_id = ?", args: [id] },
       { sql: "UPDATE posts SET text = '', slug = NULL, deleted = 1, user_id = NULL WHERE id = ?1 AND EXISTS (SELECT 1 FROM posts r WHERE r.parent_id = ?1)", args: [id] },
       { sql: "DELETE FROM posts WHERE id = ? AND deleted = 0", args: [id] },
     ],
@@ -126,7 +156,7 @@ export async function likeAction(id: number, on: boolean): Promise<ActionResult>
 }
 
 const filterSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("all") }), z.object({ kind: z.literal("following") }), z.object({ kind: z.literal("team") }),
+  z.object({ kind: z.literal("all") }), z.object({ kind: z.literal("following") }), z.object({ kind: z.literal("team"), fit: z.boolean().optional() }),
   z.object({ kind: z.literal("opp"), slug: z.string().max(100) }), z.object({ kind: z.literal("user"), username: nameSchema }),
 ]);
 export async function moreAction(filter: FeedFilter, before: number) {
@@ -171,7 +201,8 @@ export async function blockAction(username: string, on: boolean): Promise<Action
 
 /* ---------- Повідомлення ---------- */
 
-export async function sendMessageAction(username: string, raw: string): Promise<ActionResult> {
+/** postId — допис про пошук команди, на який людина відгукується. */
+export async function sendMessageAction(username: string, raw: string, postId?: number): Promise<ActionResult> {
   const u = await member();
   const text = z.string().trim().min(1).max(MESSAGE_MAX).safeParse(raw);
   if (!text.success) return { ok: false, error: `Напиши від 1 до ${MESSAGE_MAX} символів` };
@@ -191,12 +222,13 @@ export async function sendMessageAction(username: string, raw: string): Promise<
     c = await findConversation(u.id, m.id);
     if (!c) return { ok: false, error: made.rowsAffected === 0 ? "Забагато нових розмов за день. Спробуй завтра." : closed.error };
   }
+  const post = postId === undefined ? undefined : await visiblePost(u.id, postId);
   // поки запит не прийнято, автор може надіслати лише одне повідомлення
   const res = await run(
-    `INSERT INTO messages (conversation_id, user_id, text, created_at) SELECT ?1, ?2, ?3, ?4
+    `INSERT INTO messages (conversation_id, user_id, text, created_at, post_id) SELECT ?1, ?2, ?3, ?4, ?6
       WHERE (SELECT COUNT(*) FROM messages WHERE user_id = ?2 AND created_at > ?5) < 200
         AND (SELECT state = 'open' OR started_by != ?2 OR NOT EXISTS (SELECT 1 FROM messages WHERE conversation_id = ?1 AND user_id = ?2) FROM conversations WHERE id = ?1)`,
-    [c.id, u.id, text.data, now(), ago(HOUR)],
+    [c.id, u.id, text.data, now(), ago(HOUR), post?.team && post.user_id === m.id ? postId! : null],
   );
   if (res.rowsAffected === 0) return { ok: false, error: c.state !== "open" && c.started_by === u.id ? "Зачекай, поки людина прийме запит" : "Забагато повідомлень. Зроби паузу." };
   if (c.started_by !== u.id && c.state !== "open") await run("UPDATE conversations SET state = 'open' WHERE id = ?", [c.id]);
@@ -229,7 +261,7 @@ export async function reportContentAction(kind: string, target: string, reason: 
     );
     if (m) found = { target: String(m.id), author: m.user_id, text: m.text };
   } else {
-    const m = await findMember(u.id, nameSchema.parse(target));
+    const m = await findMember(u.id, nameSchema.parse(target), { chat: true });
     if (m) found = { target: m.id, author: m.id, text: `@${m.username} · ${m.first_name}\n${m.bio}` };
   }
   if (!found || found.author === u.id) return { ok: false, error: "Не знайдено" };

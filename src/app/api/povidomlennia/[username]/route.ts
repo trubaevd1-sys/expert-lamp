@@ -5,7 +5,7 @@ import { chatState, findConversation, findMember, getMessages, markSeen } from "
 export async function GET(req: Request, ctx: RouteContext<"/api/povidomlennia/[username]">) {
   const me = await getSessionUser();
   const { username } = await ctx.params;
-  const other = me?.username ? await findMember(me.id, username) : undefined;
+  const other = me?.username ? await findMember(me.id, username, { chat: true }) : undefined;
   if (!me || !other || other.id === me.id) return new Response("Not found", { status: 404 });
   const c = await findConversation(me.id, other.id);
   const after = Number(new URL(req.url).searchParams.get("after")) || 0;

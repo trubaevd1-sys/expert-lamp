@@ -76,7 +76,7 @@ export async function sendReminders(now: Date) {
           <p>Привіт, ${html(p.name)}!</p>
           <ul style="padding-left:20px">${items.map(({ o, days }) => `<li style="margin-bottom:12px"><a href="${html(url(o.slug))}" style="color:#0A0A0A;font-weight:700">${html(o.title)}</a><br><span style="background:#D6FA52;padding:1px 6px;font-weight:700">${left(days)}</span> · ${formatDate(o.deadline!)}</li>`).join("")}</ul>
           <p>Перед подачею звір умови на офіційному сайті.</p>
-          <p style="color:#5E5E58;font-size:13px">Ти отримав(-ла) цей лист, бо увімкнув(-ла) нагадування у WE МОЛОДЬ. <a href="${html(off)}" style="color:#5E5E58">Вимкнути</a></p></div>`,
+          <p style="color:#5E5E58;font-size:13px">Цей лист прийшов, бо в тебе увімкнені нагадування у WE МОЛОДЬ. <a href="${html(off)}" style="color:#5E5E58">Вимкнути</a></p></div>`,
       });
       result.sent++;
     } catch (e) {

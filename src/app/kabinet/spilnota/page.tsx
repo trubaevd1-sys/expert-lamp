@@ -20,7 +20,7 @@ async function Content() {
         <h2 className="text-3xl">Обери <span className="mark">юзернейм</span></h2>
         <p className="mt-4 text-lg">У спільноті можна писати дописи, шукати команду, підписуватися на людей і листуватися.</p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl bg-paper p-4"><p className="font-bold">Учасники побачать</p><p className="mt-1">Юзернейм, ім’я, фото, «Про себе», інтереси, дописи й кількість підписників.</p></div>
+          <div className="rounded-2xl bg-paper p-4"><p className="font-bold">Учасники побачать</p><p className="mt-1">Юзернейм, ім’я, фото, «Про себе», інтереси, навички, дописи й кількість підписників.</p></div>
           <div className="rounded-2xl bg-paper p-4"><p className="font-bold">Ніхто з них не побачить</p><p className="mt-1">Прізвище, вік, дату народження, стать, область, пошту й телефон.</p></div>
         </div>
         <JoinForm young={young} />

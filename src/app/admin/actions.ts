@@ -171,7 +171,18 @@ export async function setReportDoneAction(id: number, done: boolean) {
 export async function hidePostAction(id: number, hidden: boolean) {
   const admin = await requireAdmin();
   await run("UPDATE posts SET hidden = ? WHERE id = ?", [hidden ? 1 : 0, id]);
+  // повернутий допис уже перевірено: старі скарги більше не рахуються до автоматичного приховування
+  if (!hidden) await run("UPDATE content_reports SET handled_at = ? WHERE kind = 'post' AND target_id = ? AND handled_at IS NULL", [new Date().toISOString(), String(id)]);
   await audit(admin.id, hidden ? "post.hide" : "post.show", String(id));
+  return { ok: true };
+}
+
+/** Прибирає з профілю те, на що поскаржилися. */
+export async function clearProfileAction(userId: string, what: "avatar" | "bio") {
+  const admin = await requireAdmin();
+  if (what === "avatar") await run("UPDATE users SET avatar = NULL, avatar_version = avatar_version + 1 WHERE id = ?", [userId]);
+  else await run("UPDATE users SET bio = '' WHERE id = ?", [userId]);
+  await audit(admin.id, what === "avatar" ? "user.clear_avatar" : "user.clear_bio", userId);
   return { ok: true };
 }
 

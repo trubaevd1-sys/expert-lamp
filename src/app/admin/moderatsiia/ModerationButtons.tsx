@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { hidePostAction, setContentReportDoneAction, setUserStatusAction } from "../actions";
+import { clearProfileAction, hidePostAction, setContentReportDoneAction, setUserStatusAction } from "../actions";
 
-export function ModerationButtons({ kind, targetId, authorId, hidden, blocked, handled }: { kind: "post" | "message" | "user"; targetId: string; authorId: string | null; hidden: boolean | null; blocked: boolean; handled: boolean }) {
+/** clear — що є в профілі автора й можна прибрати (лише для скарг на профіль). */
+export function ModerationButtons({ kind, targetId, authorId, hidden, blocked, handled, clear }: { kind: "post" | "message" | "user"; targetId: string; authorId: string | null; hidden: boolean | null; blocked: boolean; handled: boolean; clear: { avatar: boolean; bio: boolean } }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState("");
@@ -13,6 +14,8 @@ export function ModerationButtons({ kind, targetId, authorId, hidden, blocked, h
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2">
       {hidden !== null && <button type="button" disabled={pending} className={cls} onClick={() => act(() => hidePostAction(Number(targetId), !hidden))}>{hidden ? "Повернути допис" : "Сховати допис"}</button>}
+      {authorId && clear.avatar && <button type="button" disabled={pending} className={cls} onClick={() => act(() => clearProfileAction(authorId, "avatar"))}>Прибрати фото</button>}
+      {authorId && clear.bio && <button type="button" disabled={pending} className={cls} onClick={() => act(() => clearProfileAction(authorId, "bio"))}>Очистити «Про себе»</button>}
       {authorId && (
         <button type="button" disabled={pending} className={cls}
           onClick={() => { if (blocked || confirm("Заблокувати автора? Він не зможе увійти, а його дописи зникнуть.")) act(() => setUserStatusAction(authorId, blocked ? "active" : "blocked")); }}>

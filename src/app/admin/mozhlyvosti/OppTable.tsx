@@ -82,8 +82,8 @@ export function OppTable({ rows }: { rows: Row[] }) {
                 <td className="p-3">
                   <div className="flex flex-wrap justify-end gap-2">
                     <button type="button" disabled={pending} className="rounded-full border-2 border-ink px-3 py-1 font-bold hover:bg-lime"
-                      title="Натискай тільки після того, як відкрив(-ла) джерело і звірив(-ла) умови"
-                      onClick={() => { if (confirm(`Ти відкрив(-ла) джерело й звірив(-ла) умови «${r.title}»?`)) act(() => markCheckedAction(r.slug).then(() => warmPage(r.slug)), "Дату перевірки оновлено"); }}>
+                      title="Натискай, лише коли джерело відкрите й умови звірені"
+                      onClick={() => { if (confirm(`Джерело відкрите, умови «${r.title}» звірені?`)) act(() => markCheckedAction(r.slug).then(() => warmPage(r.slug)), "Дату перевірки оновлено"); }}>
                       Звірено сьогодні
                     </button>
                     <button type="button" disabled={pending} className="rounded-full border-2 border-ink px-3 py-1 font-bold hover:bg-paper"

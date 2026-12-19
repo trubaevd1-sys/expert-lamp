@@ -20,7 +20,7 @@ export function RemindersToggle({ initial, hasEmail, mailReady }: { initial: boo
 
   return (
     <div className="mt-3">
-      <p className="max-w-2xl">Напишемо на пошту за тиждень і за день до дедлайну того, що ти зберіг(-ла) або додав(-ла) в трекер. Більше нічого не надсилаємо.</p>
+      <p className="max-w-2xl">Напишемо на пошту за тиждень і за день до кожного дедлайну зі «Збереженого» й трекера. Більше нічого не надсилаємо.</p>
       <label className={`mt-4 flex items-center gap-3 font-bold ${hasEmail ? "cursor-pointer" : "opacity-60"}`}>
         <input type="checkbox" checked={on} disabled={!hasEmail || pending} onChange={(e) => change(e.target.checked)} className="size-6 accent-ink" />
         Надсилати нагадування

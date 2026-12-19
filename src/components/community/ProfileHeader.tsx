@@ -1,9 +1,19 @@
 import { Avatar } from "@/components/Avatar";
-import { coverOf } from "@/lib/community";
+import { SKILLS, coverOf, type Skill } from "@/lib/community";
+
+function Chips({ label, items }: { label: string; items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 text-sm text-graphite">{label}</span>
+      {items.map((t) => <span key={t} className="tag bg-paper font-semibold">{t}</span>)}
+    </div>
+  );
+}
 
 /** Обкладинка, фото, ім'я — однаково для себе й для інших. */
-export function ProfileHeader({ cover, avatar, initials, name, username, bio, interests, meta, actions }: {
-  cover: string; avatar: string | null; initials: string; name: string; username?: string | null; bio: string; interests: { slug: string; title: string }[]; meta: React.ReactNode; actions: React.ReactNode;
+export function ProfileHeader({ cover, avatar, initials, name, username, bio, interests, skills, meta, actions }: {
+  cover: string; avatar: string | null; initials: string; name: string; username?: string | null; bio: string; interests: string[]; skills: Skill[]; meta: React.ReactNode; actions: React.ReactNode;
 }) {
   return (
     <section>
@@ -16,11 +26,8 @@ export function ProfileHeader({ cover, avatar, initials, name, username, bio, in
         <h1 className="mt-3 text-4xl md:text-5xl">{name}</h1>
         {username && <p className="mt-2 break-all text-lg text-graphite">@{username}</p>}
         {bio && <p className="mt-3 max-w-xl whitespace-pre-wrap text-lg [overflow-wrap:anywhere]">{bio}</p>}
-        {interests.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Інтереси">
-            {interests.map((d) => <li key={d.slug} className="tag bg-paper font-semibold">{d.title}</li>)}
-          </ul>
-        )}
+        <Chips label="Вмію" items={skills.map((s) => SKILLS[s])} />
+        <Chips label="Цікаво" items={interests} />
         <div className="mt-3 text-graphite">{meta}</div>
         <div className="mt-5">{actions}</div>
       </div>

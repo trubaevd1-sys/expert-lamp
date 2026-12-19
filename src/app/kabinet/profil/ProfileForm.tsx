@@ -5,11 +5,13 @@ import { useActionState, useState } from "react";
 import { profileAction, type FormState } from "../actions";
 import { Field, inputCls } from "@/components/Field";
 import { GENDERS, REGIONS } from "@/lib/age";
+import { SkillChips } from "@/components/community/SkillChips";
 import { refreshMe } from "@/lib/client-hooks";
+import type { Skill } from "@/lib/community";
 
 type P = {
   firstName: string; lastName: string; bio: string; gender: string | null; region: string | null;
-  birthDate: string | null; interests: string[];
+  birthDate: string | null; interests: string[]; skills: Skill[];
 };
 
 export function ProfileForm({ p, directions, today }: { p: P; directions: { slug: string; title: string }[]; today: string }) {
@@ -19,6 +21,7 @@ export function ProfileForm({ p, directions, today }: { p: P; directions: { slug
     return r;
   }, { ok: false });
   const [bio, setBio] = useState(p.bio);
+  const [skills, setSkills] = useState(p.skills);
   const fe = state.fieldErrors ?? {};
 
   return (
@@ -58,6 +61,12 @@ export function ProfileForm({ p, directions, today }: { p: P; directions: { slug
       <Field label="Про себе" name="bio" error={fe.bio} optional hint={`${bio.length}/300 · Що тобі цікаво, чим займаєшся. Не пиши адресу, школу чи телефон.`}>
         <textarea id="bio" name="bio" rows={4} maxLength={300} value={bio} onChange={(e) => setBio(e.target.value)} className={`${inputCls} py-3`} />
       </Field>
+
+      <fieldset id="vmiiu" className="scroll-mt-24">
+        <legend className="font-bold">Що ти вмієш</legend>
+        <p className="mb-3 text-sm text-graphite">Бачать учасники спільноти. За цим підберемо команди, яким потрібні твої навички.</p>
+        <SkillChips name="skills" value={skills} onChange={setSkills} />
+      </fieldset>
 
       <fieldset id="interesy" className="scroll-mt-24">
         <legend className="font-bold">Що тобі цікаво</legend>

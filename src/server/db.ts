@@ -131,6 +131,12 @@ const MIGRATIONS: string[] = [
      PRIMARY KEY (post_id, user_id)
    )`,
   `CREATE INDEX IF NOT EXISTS post_likes_user ON post_likes(user_id)`,
+  `CREATE TABLE IF NOT EXISTS mentions (
+     post_id INTEGER NOT NULL,
+     user_id TEXT NOT NULL,
+     PRIMARY KEY (post_id, user_id)
+   )`,
+  `CREATE INDEX IF NOT EXISTS mentions_user ON mentions(user_id)`,
   `CREATE TABLE IF NOT EXISTS follows (
      follower_id TEXT NOT NULL,
      followee_id TEXT NOT NULL,
@@ -190,6 +196,11 @@ const COLUMNS: [table: string, column: string, def: string][] = [
   ["posts", "team", "INTEGER NOT NULL DEFAULT 0"],
   ["users", "cover", "TEXT NOT NULL DEFAULT 'lime'"],
   ["users", "activity_seen_at", "TEXT"],
+  ["users", "skills", "TEXT NOT NULL DEFAULT '[]'"],
+  ["users", "last_username", "TEXT"], // попередній юзернейм: іншим його не віддаємо
+  ["posts", "roles", "TEXT NOT NULL DEFAULT '[]'"],
+  ["posts", "found", "INTEGER NOT NULL DEFAULT 0"],
+  ["messages", "post_id", "INTEGER"],
 ];
 
 let clientPromise: Promise<Client> | null = null;
@@ -273,18 +284,19 @@ export async function audit(actorId: string | null, action: string, target?: str
 /**
  * Прибирає все, що людина залишила у спільноті. Дописи, на які відповіли інші, лишаються
  * порожньою позначкою «видалено», щоб чужі відповіді не зникли.
+ * Блокування й авторство скарг не чіпаємо: інакше досить вийти й повернутися, щоб знову писати
+ * тому, хто тебе заблокував, або поскаржитися на те саме вдруге.
  */
 export function communityPurge(userId: string): { sql: string; args: InValue[] }[] {
   const mine = [userId];
   return [
     { sql: "DELETE FROM post_likes WHERE user_id = ?1 OR post_id IN (SELECT id FROM posts WHERE user_id = ?1)", args: mine },
+    { sql: "DELETE FROM mentions WHERE user_id = ?1 OR post_id IN (SELECT id FROM posts WHERE user_id = ?1)", args: mine },
     { sql: "UPDATE posts SET user_id = NULL, text = '', slug = NULL, deleted = 1 WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM posts r WHERE r.parent_id = posts.id AND r.user_id IS NOT ?1)", args: mine },
     { sql: "DELETE FROM posts WHERE user_id = ?1", args: mine },
     { sql: "DELETE FROM follows WHERE follower_id = ?1 OR followee_id = ?1", args: mine },
-    { sql: "DELETE FROM blocks WHERE blocker_id = ?1 OR blocked_id = ?1", args: mine },
     { sql: "DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE user_a = ?1 OR user_b = ?1)", args: mine },
     { sql: "DELETE FROM conversations WHERE user_a = ?1 OR user_b = ?1", args: mine },
-    { sql: "UPDATE content_reports SET reporter_id = NULL WHERE reporter_id = ?1", args: mine },
   ];
 }
 
@@ -295,6 +307,8 @@ export async function purgeUser(userId: string) {
   await c.batch(
     [
       ...communityPurge(userId),
+      { sql: "DELETE FROM blocks WHERE blocker_id = ?1 OR blocked_id = ?1", args: [userId] },
+      { sql: "UPDATE content_reports SET reporter_id = NULL WHERE reporter_id = ?", args: [userId] },
       { sql: "UPDATE content_reports SET author_id = NULL WHERE author_id = ?", args: [userId] },
       { sql: "DELETE FROM saved WHERE user_id = ?", args: [userId] },
       { sql: "DELETE FROM applications WHERE user_id = ?", args: [userId] },

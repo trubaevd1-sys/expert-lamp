@@ -4,12 +4,12 @@ import { listAudit } from "@/server/admin";
 export const metadata = { title: "Журнал" };
 
 const LABELS: Record<string, string> = {
-  "user.register": "Реєстрація", "user.onboard": "Заповнив(-ла) анкету", "user.delete": "Видалення акаунта",
+  "user.register": "Реєстрація", "user.onboard": "Анкету заповнено", "user.delete": "Видалення акаунта",
   "user.role": "Зміна ролі", "user.block": "Блокування", "user.unblock": "Розблокування",
   "opportunity.create": "Нова можливість", "opportunity.update": "Редагування", "opportunity.delete": "Видалення можливості",
   "opportunity.publish": "Публікація", "opportunity.unpublish": "Знято з публікації", "opportunity.checked": "Звірено з джерелом",
-  "community.join": "Приєднався(-лася) до спільноти", "community.leave": "Вийшов(-ла) зі спільноти",
-  "post.hide": "Допис сховано", "post.show": "Допис повернуто", "content.done": "Скаргу опрацьовано", "content.reopen": "Скаргу відкрито знову",
+  "community.join": "Вхід у спільноту", "community.leave": "Вихід зі спільноти",
+  "post.hide": "Допис сховано", "post.show": "Допис повернуто", "user.clear_avatar": "Фото прибрано", "user.clear_bio": "«Про себе» очищено", "content.done": "Скаргу опрацьовано", "content.reopen": "Скаргу відкрито знову",
   "report.done": "Звернення опрацьовано", "report.reopen": "Звернення відкрито знову",
   "links.check": "Перевірка посилань",
 };

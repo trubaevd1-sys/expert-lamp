@@ -6,18 +6,19 @@ import { useRouter } from "next/navigation";
 import { answerRequestAction, blockAction, sendMessageAction } from "../../community-actions";
 import { Avatar } from "@/components/Avatar";
 import { ReportMenu } from "@/components/community/ReportMenu";
-import { IconArrow, IconSend } from "@/components/icons";
+import { IconArrow, IconClose, IconSend } from "@/components/icons";
 import { refreshUnread, useHydrated } from "@/lib/client-hooks";
 import { MESSAGE_MAX, type ChatState, type Message, type Person } from "@/lib/community";
 
 const POLL_MS = 4000;
 const clock = (iso: string) => new Date(iso).toLocaleString("uk-UA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export function Chat({ person, initial, initialState }: { person: Person; initial: Message[]; initialState: ChatState }) {
+export function Chat({ person, initial, initialState, initialAbout }: { person: Person; initial: Message[]; initialState: ChatState; initialAbout: Message["post"] }) {
   const router = useRouter();
   const hydrated = useHydrated(); // час показуємо в поясі людини, тому тільки в браузері
   const [messages, setMessages] = useState(initial);
   const [state, setState] = useState(initialState);
+  const [about, setAbout] = useState(initialAbout);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,14 +54,19 @@ export function Chat({ person, initial, initialState }: { person: Person; initia
 
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [messages.length]);
 
+  /** Відгук надіслано або скасовано: прибираємо допис і з адреси, щоб не повернувся після оновлення сторінки. */
+  function dropAbout() {
+    setAbout(null);
+    window.history.replaceState(null, "", window.location.pathname);
+  }
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
     if (!text.trim() || busy) return;
     setBusy(true);
     setError("");
     try {
-      const r = await sendMessageAction(person.username, text);
-      if (r.ok) setText("");
+      const r = await sendMessageAction(person.username, text, about?.id);
+      if (r.ok) { setText(""); if (about) dropAbout(); }
       else setError(r.error ?? "Не надіслано");
       await load();
     } catch {
@@ -79,7 +85,7 @@ export function Chat({ person, initial, initialState }: { person: Person; initia
     else router.replace("/kabinet/povidomlennia");
   }
   async function block() {
-    if (!confirm(`Заблокувати @${person.username}? Ви не бачитимете дописів і повідомлень одне одного.`)) return;
+    if (!confirm(`Заблокувати @${person.username}? Ви не бачитимете дописів одне одного й не зможете листуватися.`)) return;
     await blockAction(person.username, true);
     router.replace("/kabinet/povidomlennia");
   }
@@ -102,6 +108,7 @@ export function Chat({ person, initial, initialState }: { person: Person; initia
         <p className="mx-auto max-w-md text-center text-sm text-graphite">Не надсилай коди входу, документи, адресу, гроші чи відверті фото. Якщо просять або тиснуть — поскаржся й заблокуй. <Link href="/pidtrymka" className="link-underline font-semibold text-ink">Куди звернутися по допомогу</Link></p>
         {messages.map((m) => (
           <div key={m.id} className={`flex flex-col ${m.mine ? "items-end" : "items-start"}`}>
+            {m.post && <Link href={`/kabinet/stichka/${m.post.id}`} className="mb-1 line-clamp-2 max-w-[85%] border-l-4 border-flamingo pl-2.5 text-sm text-graphite [overflow-wrap:anywhere] hover:text-ink"><b className="font-semibold">Відгук на допис:</b> {m.post.text}</Link>}
             <p className={`max-w-[85%] whitespace-pre-wrap rounded-3xl px-4 py-2.5 [overflow-wrap:anywhere] ${m.mine ? "rounded-br-md bg-lime" : "rounded-bl-md bg-paper"}`}>{m.text}</p>
             <p className="mt-0.5 flex min-h-5 items-center gap-2 text-xs text-graphite">
               {hydrated && clock(m.createdAt)}
@@ -126,11 +133,17 @@ export function Chat({ person, initial, initialState }: { person: Person; initia
         )}
         {state === "request" && <p className="font-semibold">Запит надіслано. Писати далі можна, коли людина його прийме.</p>}
         {state === "closed" && <p className="font-semibold">Цій людині зараз не можна написати.</p>}
+        {canType && about && (
+          <p className="mb-2 flex items-center gap-2 border-l-4 border-flamingo pl-3 text-sm">
+            <span className="min-w-0 flex-1"><b className="block">Відгук на допис</b><span className="block truncate text-graphite">{about.text}</span></span>
+            <button type="button" onClick={dropAbout} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-paper"><IconClose className="size-4" /><span className="sr-only">Писати без допису</span></button>
+          </p>
+        )}
         {canType && (
           <form onSubmit={send} className="flex items-end gap-2">
             <label className="min-w-0 flex-1">
               <span className="sr-only">Повідомлення</span>
-              <textarea name="message" value={text} onChange={(e) => setText(e.target.value)} maxLength={MESSAGE_MAX} rows={1} placeholder={state === "none" ? "Представся й скажи, чому пишеш" : "Напиши…"}
+              <textarea name="message" value={text} onChange={(e) => setText(e.target.value)} maxLength={MESSAGE_MAX} rows={1} placeholder={about ? "Хто ти й чим допоможеш?" : state === "none" ? "Представся й скажи, чому пишеш" : "Напиши…"}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); send(); } }}
                 className="field-sizing-content block max-h-40 min-h-12 w-full resize-none rounded-3xl bg-paper px-4 py-3 text-base leading-normal placeholder:text-graphite" />
             </label>

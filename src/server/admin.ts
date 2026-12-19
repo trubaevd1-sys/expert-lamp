@@ -74,13 +74,16 @@ export async function countOpenReports() {
 export type ContentReport = {
   kind: "post" | "message" | "user"; target_id: string; author_id: string | null; n: number; reasons: string; snapshot: string;
   last_at: string; handled: number; username: string | null; status: string | null; hidden: number | null;
+  first_name: string | null; bio: string | null; has_avatar: number; avatar_version: number; total: number;
 };
 
-/** Скарги на одне й те саме зібрано разом. hidden === null — не допис або його вже видалено. */
+/** Скарги на одне й те саме зібрано разом. hidden === null — не допис або його вже видалено; total — на скільки всього цього автора скаржилися. */
 export async function listContentReports() {
   return q<ContentReport>(
     `SELECT r.kind, r.target_id, MAX(r.author_id) AS author_id, COUNT(*) AS n, GROUP_CONCAT(DISTINCT r.reason) AS reasons, MAX(r.snapshot) AS snapshot,
-            MAX(r.created_at) AS last_at, r.handled_at IS NOT NULL AS handled, u.username, u.status, p.hidden
+            MAX(r.created_at) AS last_at, r.handled_at IS NOT NULL AS handled, u.username, u.status, p.hidden,
+            u.first_name, u.bio, u.avatar IS NOT NULL AS has_avatar, u.avatar_version,
+            (SELECT COUNT(DISTINCT x.kind || ':' || x.target_id) FROM content_reports x WHERE x.author_id = r.author_id) AS total
        FROM content_reports r LEFT JOIN users u ON u.id = r.author_id
        LEFT JOIN posts p ON r.kind = 'post' AND p.id = CAST(r.target_id AS INTEGER) AND p.deleted = 0
       GROUP BY r.kind, r.target_id, handled ORDER BY handled, last_at DESC LIMIT 200`,

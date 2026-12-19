@@ -14,7 +14,8 @@ export async function GET() {
     applications: await getApplications(u.id),
     remindersSent: await q("SELECT slug, kind, deadline, sent_at FROM reminder_log WHERE user_id = ?", [u.id]),
     community: {
-      posts: await q("SELECT id, parent_id, text, slug, team, created_at FROM posts WHERE user_id = ?", [u.id]),
+      previousUsername: (await q<{ last_username: string | null }>("SELECT last_username FROM users WHERE id = ?", [u.id]))[0].last_username,
+      posts: await q("SELECT id, parent_id, text, slug, team, roles, found, created_at FROM posts WHERE user_id = ?", [u.id]),
       likes: await q("SELECT post_id, created_at FROM post_likes WHERE user_id = ?", [u.id]),
       follows: await q("SELECT x.username, f.created_at FROM follows f JOIN users x ON x.id = f.followee_id WHERE f.follower_id = ?", [u.id]),
       blocked: await q("SELECT x.username, b.created_at FROM blocks b JOIN users x ON x.id = b.blocked_id WHERE b.blocker_id = ?", [u.id]),

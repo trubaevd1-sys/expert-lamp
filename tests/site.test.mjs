@@ -158,9 +158,14 @@ test("кабінет: профіль, фото без EXIF, трекер, екс
   await user.open(`${BASE}/kabinet/profil`);
   await user.type("#bio", "Люблю тести");
   await user.select("#region", "Львівська");
+  await user.$eval('#vmiiu input[value="design"]', (e) => e.click());
+  await setField(user, "#firstName", "Тест 067");
+  await clickText(user, "Зберегти", "main form");
+  await seeText(user, "Лише букви");
+  await setField(user, "#firstName", "Тест");
   await clickText(user, "Зберегти", "main form");
   await seeText(user, "✓ Збережено");
-  assert.equal((await one("SELECT region FROM users WHERE id = ?", id)).region, "Львівська");
+  assert.deepEqual({ ...(await one("SELECT region, skills FROM users WHERE id = ?", id)) }, { region: "Львівська", skills: '["design"]' });
 
   const photo = path.join(DIR, "photo.jpg");
   await sharp({ create: { width: 600, height: 400, channels: 3, background: "#f00" } }).withExif({ IFD0: { Make: "TestPhone" } }).jpeg().toFile(photo);
@@ -177,8 +182,18 @@ test("кабінет: профіль, фото без EXIF, трекер, екс
   await clickText(user, "Зберегти");
   await until(() => one("SELECT 1 FROM saved WHERE user_id = ? AND slug = ?", id, SLUG), "збережене в акаунті");
   await user.open(`${BASE}/kabinet/zayavky`);
-  await user.select(`#st-${SLUG}`, "submitted");
-  await until(async () => (await one("SELECT status FROM applications WHERE user_id = ?", id)).status === "submitted", "статус заявки");
+  const app = () => one("SELECT status, checklist FROM applications WHERE user_id = ?", id);
+  await seeText(user, "Далі · 1 з 4");
+  await clickText(user, "Уважно прочитати умови");
+  await seeText(user, "Далі · 2 з 4"); // відмітив — одразу видно наступний пункт
+  await until(async () => JSON.parse((await app()).checklist)[0].done, "пункт чекліста");
+  await clickText(user, "Починаю готувати");
+  await clickText(user, "Подано!");
+  await until(async () => (await app()).status === "submitted", "статус заявки");
+  await clickText(user, "Ура, взяли!");
+  await seeText(user, "Вітаємо!");
+  await user.select(`#st-${SLUG}`, "submitted"); // передумати можна в деталях
+  await until(async () => (await app()).status === "submitted", "статус назад");
 
   const data = await user.evaluate(() => fetch("/api/me/export").then((r) => r.json()));
   assert.equal(data.profile.email, "user@example.com");
@@ -304,7 +319,7 @@ const say = async (page, text) => { await (await page.waitForSelector('textarea[
 test("спільнота: юзернейм, дописи, відповіді, підписки, активність", async () => {
   await join(user, "olia_test");
   await admin.open(`${BASE}/kabinet/spilnota`);
-  for (const [name, msg] of [["olia_test", "уже зайнятий"], ["superadmin", "зарезервовано"], ["Ім'я", "Латинські"]]) {
+  for (const [name, msg] of [["olia_test", "уже зайнятий"], ["superadmin", "зарезервовано"], ["Ім'я", "Латинські"], [`maks${born(30).slice(0, 4)}`, "рік народження"], ["a0671234567", "Забагато цифр"]]) {
     await setField(admin, "#username", name);
     if (!(await admin.$eval('input[name="rules"]', (e) => e.checked))) await admin.click('input[name="rules"]');
     await clickText(admin, "Приєднатися", "main form");
@@ -320,6 +335,7 @@ test("спільнота: юзернейм, дописи, відповіді, п
   await clickText(user, "Опублікувати");
   await seeText(user, "Не публікуй номер телефону");
   await user.$eval('input[name="team"]', (e) => e.click());
+  for (const k of ["code", "video"]) await user.$eval(`input[name="roles"][value="${k}"]`, (e) => e.click());
   await setField(user, 'textarea[name="post"]', "Шукаю команду! <img src=x onerror=alert(1)> @maks_test");
   await clickText(user, "Опублікувати");
   await seeText(user, "<img src=x onerror=alert(1)>");
@@ -330,6 +346,27 @@ test("спільнота: юзернейм, дописи, відповіді, п
   await seeText(admin, "Шукаю команду!");
   assert.ok(!(await admin.$eval("main", (e) => e.innerText)).includes("Просто думка"), "у «Командах» лише пошук команди");
   await db.execute("DELETE FROM posts WHERE text = 'Просто думка'");
+  assert.equal((await one("SELECT roles FROM posts WHERE id = ?", post)).roles, '["code","video"]');
+
+  // «потрібні мої навички»: з'являється, коли збіглося
+  await clickText(admin, "Познач, що вмієш");
+  await admin.waitForFunction(() => location.pathname === "/kabinet/profil");
+  const skill = async (k) => { await admin.open(`${BASE}/kabinet/profil`); await admin.$eval(`#vmiiu input[value="${k}"]`, (e) => e.click()); await clickText(admin, "Зберегти", "main form"); await seeText(admin, "✓ Збережено"); await admin.open(`${BASE}/kabinet/stichka?v=komandy&dlia=mene`); };
+  await skill("lang");
+  await seeText(admin, "нікому не потрібні саме твої навички");
+  await skill("code");
+  await seeText(admin, "Шукаю команду!");
+  await admin.open(`${BASE}/kabinet`);
+  await seeText(admin, "Потрібні твої навички");
+  // згадка приходить в активність
+  await admin.open(`${BASE}/kabinet/aktyvnist`);
+  await seeText(admin, "згадує тебе");
+
+  // гість на сторінці можливості бачить лише число
+  const g = await guest();
+  await g.open(`${BASE}/mozhlyvosti/${SLUG}`);
+  await seeText(g, "1 шукає");
+  await g.browserContext().close();
   await admin.open(`${BASE}/kabinet/stichka`);
   await seeText(admin, "Шукаю команду!");
   await admin.click(`[data-post="${post}"] button[aria-pressed]`);
@@ -342,13 +379,13 @@ test("спільнота: юзернейм, дописи, відповіді, п
   await clickText(admin, "olia_test");
   await admin.waitForFunction(() => location.pathname === "/kabinet/liudy/olia_test");
   await clickText(admin, "Підписатися");
-  await seeText(admin, "підписників: 1");
+  await seeText(admin, "1 підписник");
   assert.ok(!(await admin.$eval("main", (e) => e.innerText)).match(/Тестенко|Львівська|20 років|user@example/), "зайвого про людину не видно");
 
   await user.open(`${BASE}/kabinet`);
   await seeText(user, "Активність нових: 3");
   await user.open(`${BASE}/kabinet/aktyvnist`);
-  for (const t of ["вподобав(-ла) твій допис", "відповів(-ла) тобі", "підписався(-лася) на тебе"]) await seeText(user, t);
+  for (const t of ["подобається твій допис", "відповідає тобі", "тепер читає тебе"]) await seeText(user, t);
   await until(async () => (await user.evaluate(() => fetch("/api/me/unread").then((r) => r.json()))).activity === 0, "активність прочитано");
 
   // гість не бачить нічого зі спільноти
@@ -388,8 +425,9 @@ test("вигляд кабінету: тема й колір профілю", asy
   const faint = {};
   for (const theme of ["dark", "light"]) {
     await user.evaluate((t) => localStorage.setItem("we-cab-theme", t), theme);
-    for (const u of ["/kabinet", "/kabinet/profil", "/kabinet/stichka", "/kabinet/zayavky", "/kabinet/spilnota", "/kabinet/dani", "/kabinet/aktyvnist", "/kabinet/liudy?q=ma"]) {
+    for (const u of ["/kabinet", "/kabinet/profil", "/kabinet/stichka", "/kabinet/zayavky", "/kabinet/spilnota", "/kabinet/dani", "/kabinet/aktyvnist", "/kabinet/liudy?vmiie=design", "/kabinet/stichka?v=komandy", `/kabinet/stichka?m=${SLUG}`]) {
       await user.open(BASE + u);
+      if (u.startsWith("/kabinet/stichka")) await user.click('textarea[name="post"]'); // розгорнуте поле допису
       const bad = await lowContrast(user);
       if (bad.length) faint[`${theme} ${u}`] = bad;
     }
@@ -399,26 +437,60 @@ test("вигляд кабінету: тема й колір профілю", asy
 });
 
 test("листування: запит, прийняття, вік, блокування", async () => {
+  // згадка від незнайомого дорослого підлітка не тривожить, від того, на кого він підписаний, — приходить
+  const told = async () => {
+    await user.open(`${BASE}/kabinet/stichka`);
+    await user.type('textarea[name="post"]', "Дякую, @teen_test");
+    await clickText(user, "Опублікувати");
+    await seeText(user, "Дякую, @teen_test");
+    const n = (await one("SELECT COUNT(*) n FROM mentions m JOIN users u ON u.id = m.user_id WHERE u.username = 'teen_test'")).n;
+    await db.batch(["DELETE FROM mentions WHERE post_id IN (SELECT id FROM posts WHERE text LIKE 'Дякую, @%')", "DELETE FROM posts WHERE text LIKE 'Дякую, @%'"], "write");
+    return Number(n);
+  };
+  assert.equal(await told(), 0);
   // дорослий не може написати підлітку, підліток — дорослому, навіть з підпискою
   await teen.open(`${BASE}/kabinet/liudy/olia_test`);
   await clickText(teen, "Підписатися");
-  await seeText(teen, "Ти підписаний(-а)");
+  await seeText(teen, "У підписках");
+  assert.equal(await told(), 1);
   assert.ok(!(await teen.$eval("main", (e) => e.innerText)).includes("Написати"));
   await user.open(`${BASE}/kabinet/povidomlennia/teen_test`);
   await seeText(user, "Цій людині зараз не можна написати");
   await teen.open(`${BASE}/kabinet/povidomlennia/olia_test`);
   await seeText(teen, "Цій людині зараз не можна написати");
 
-  await admin.open(`${BASE}/kabinet/liudy/olia_test`);
-  await clickText(admin, "Написати");
-  await admin.waitForSelector('textarea[name="message"]');
+  // пошук за навичкою показує лише тих, кому можна написати
+  const names = async (p, k) => { await p.open(`${BASE}/kabinet/liudy?vmiie=${k}`); return p.$$eval("[aria-label='Знайдені люди'] b", (b) => b.map((x) => x.textContent)); };
+  assert.deepEqual(await names(admin, "design"), ["olia_test"]);
+  assert.deepEqual(await names(teen, "design"), [], "підліток не бачить дорослих");
+
+  // два вподобання одного допису — один рядок активності
+  const post = Number((await one("SELECT id FROM posts WHERE slug = ?", SLUG)).id);
+  await teen.open(`${BASE}/kabinet/stichka?v=komandy`);
+  await seeText(teen, "Шукаю команду!");
+  await teen.click(`[data-post="${post}"] button[aria-pressed]`);
+  await until(async () => Number((await one("SELECT COUNT(*) n FROM post_likes WHERE post_id = ?", post)).n) === 2, "друге вподобання");
+  await db.execute("UPDATE users SET activity_seen_at = '2020-01-01' WHERE username = 'olia_test'");
+  await user.open(`${BASE}/kabinet/aktyvnist`);
+  await seeText(user, "teen_test і maks_test подобається твій допис");
+
+  // відгук на пошук команди: дорослий пише авторові, підліток — відповідає під дописом
+  await clickText(teen, "Відгукнутися");
+  await teen.waitForFunction((id) => location.pathname === `/kabinet/stichka/${id}`, {}, post);
+  await admin.open(`${BASE}/kabinet/stichka?v=komandy`);
+  await clickText(admin, "Відгукнутися");
+  await admin.waitForFunction(() => location.pathname === "/kabinet/povidomlennia/olia_test");
+  await seeText(admin, "Відгук на допис");
   await say(admin, "Привіт! Ще шукаєш команду?");
   await seeText(admin, "Запит надіслано");
+  assert.equal(admin.url(), `${BASE}/kabinet/povidomlennia/olia_test`);
+  assert.equal(Number((await one("SELECT post_id FROM messages")).post_id), post);
   await until(async () => (await user.evaluate(() => fetch("/api/me/unread").then((r) => r.json()))).messages === 1, "лічильник");
   await user.open(`${BASE}/kabinet/povidomlennia`);
   await seeText(user, "Запит");
   await clickText(user, "maks_test");
   await seeText(user, "хоче з тобою поговорити");
+  await seeText(user, "Відгук на допис: Шукаю команду!");
   await clickText(user, "Прийняти");
   await say(user, "Так, приєднуйся");
   await admin.bringToFront();
@@ -442,6 +514,18 @@ test("листування: запит, прийняття, вік, блокув
   await admin.open(`${BASE}/kabinet/stichka`);
   await seeText(admin, "Стрічка");
   assert.ok(!(await admin.$eval("main", (e) => e.innerText)).includes("Шукаю команду!"));
+  // заблокований далі бачить саму розмову й може поскаржитися, але не написати
+  await admin.open(`${BASE}/kabinet/povidomlennia`);
+  await clickText(admin, "olia_test");
+  await seeText(admin, "Так, приєднуйся");
+  await seeText(admin, "Цій людині зараз не можна написати");
+  await clickText(admin, "Скарга");
+  await clickText(admin, "Інше порушення правил");
+  await seeText(admin, "Модератори перевірять");
+  // його відповідь під дописом зникла для всіх, не лише для того, хто заблокував
+  await teen.open(`${BASE}/kabinet/stichka/${post}`);
+  await seeText(teen, "Шукаю команду!");
+  assert.ok(!(await teen.$eval("main", (e) => e.innerText)).includes("Я з вами"));
   await user.open(`${BASE}/kabinet/liudy/maks_test`);
   await clickText(user, "Розблокувати");
   await seeText(user, "Підписатися");
@@ -462,12 +546,21 @@ test("модерація: три скарги ховають допис, адм�
   await until(async () => Number((await one("SELECT hidden FROM posts WHERE id = ?", id)).hidden) === 1, "допис сховано");
   await teen.open(`${BASE}/kabinet/stichka`);
   await seeText(teen, "Поки тихо");
+  // скарга на профіль: модератор бачить фото й може його прибрати
+  await teen.open(`${BASE}/kabinet/liudy/olia_test`);
+  await clickText(teen, "Поскаржитися");
+  await clickText(teen, "Сексуальний зміст");
+  await seeText(teen, "Модератори перевірять");
 
   await admin.open(`${BASE}/admin/moderatsiia`);
   await seeText(admin, "Привіт! Ще шукаєш команду?");
-  assert.ok(!(await admin.$eval("main", (e) => e.innerText)).includes("Так, приєднуйся"), "решти листування не видно");
+  assert.equal(await admin.$$eval("main blockquote", (b) => b.filter((x) => x.textContent.includes("хоче з тобою")).length), 0);
+  await admin.waitForFunction(() => [...document.querySelectorAll("main img")].some((i) => i.naturalWidth > 0));
+  await clickText(admin, "Прибрати фото");
+  await until(async () => (await one("SELECT avatar FROM users WHERE username = 'olia_test'")).avatar === null, "фото прибрано");
   await clickText(admin, "Повернути допис");
   await until(async () => Number((await one("SELECT hidden FROM posts WHERE id = ?", id)).hidden) === 0, "допис повернуто");
+  assert.equal(Number((await one("SELECT COUNT(*) n FROM content_reports WHERE kind = 'post' AND handled_at IS NULL")).n), 0, "перевірені скарги більше не рахуються");
 
   await user.open(`${BASE}/kabinet/profil`);
   await setField(user, "#birthDate", born(17));
@@ -478,10 +571,38 @@ test("модерація: три скарги ховають допис, адм�
   await teen.type('textarea[name="post"]', "Допис підлітка");
   await clickText(teen, "Опублікувати");
   await seeText(teen, "Допис підлітка");
+  await db.execute("INSERT INTO blocks (blocker_id, blocked_id, created_at) SELECT 'x', id, '2026-01-01' FROM users WHERE username = 'teen_test'");
   await teen.open(`${BASE}/kabinet/spilnota`);
   await clickText(teen, "Вийти зі спільноти");
   await teen.waitForFunction(() => location.pathname === "/kabinet");
   assert.equal(Number((await one("SELECT COUNT(*) n FROM posts WHERE text = 'Допис підлітка'")).n), 0);
+
+  // вийти й повернутися — не спосіб утекти від блокування чи поскаржитися ще раз
+  const teenId = (await one("SELECT id FROM users WHERE email = 'teen@example.com'")).id;
+  assert.equal(Number((await one("SELECT COUNT(*) n FROM blocks WHERE blocked_id = ?", teenId)).n), 1, "блокування лишилося");
+  assert.equal(Number((await one("SELECT COUNT(*) n FROM content_reports WHERE reporter_id = ?", teenId)).n), 2, "скарги лишилися за автором");
+  const rejoin = async (p, name) => { await p.open(`${BASE}/kabinet/spilnota`); await setField(p, "#username", name); for (const n of ["rules", "guardian"]) if (await p.$(`input[name="${n}"]`)) await p.$eval(`input[name="${n}"]`, (e) => e.checked || e.click()); await clickText(p, "Приєднатися", "main form"); };
+  await rejoin(teen, "nova_lychyna");
+  await seeText(teen, "можна лише як teen_test");
+  const fresh = await login("fresh@example.com", born(19));
+  await rejoin(fresh, "teen_test");
+  await seeText(fresh, "уже зайнятий");
+  await fresh.browserContext().close();
+  await rejoin(teen, "teen_test");
+  await teen.waitForFunction(() => location.pathname === "/kabinet/stichka");
+  await teen.open(`${BASE}/kabinet/spilnota`);
+  await clickText(teen, "Вийти зі спільноти");
+  await teen.waitForFunction(() => location.pathname === "/kabinet");
+
+  // команду зібрано: допис зникає з «Команд», а на сторінці можливості більше не рахується
+  await user.open(`${BASE}/kabinet/stichka/${id}`);
+  await clickText(user, "Команду зібрано");
+  await until(async () => Number((await one("SELECT found FROM posts WHERE id = ?", id)).found) === 1, "команду зібрано");
+  await admin.open(`${BASE}/kabinet/stichka?v=komandy`);
+  await seeText(admin, "Поки ніхто не шукає команду");
+  await user.open(`${BASE}/kabinet/stichka/${id}`);
+  await clickText(user, "Шукати ще");
+  await until(async () => Number((await one("SELECT found FROM posts WHERE id = ?", id)).found) === 0, "шукає знову");
   for (const p of [user, admin, teen]) { assert.deepEqual(p.problems, []); }
 });
 
@@ -505,7 +626,7 @@ const PAGES = ["/", "/mozhlyvosti", `/mozhlyvosti/${SLUG}`, "/mozhlyvosti/visegr
 test("немає горизонтальної прокрутки й помилок у консолі", async () => {
   const g = await guest();
   const thread = `/kabinet/stichka/${(await one("SELECT id FROM posts WHERE slug = ?", SLUG)).id}`;
-  const sets = [[g, PAGES], [user, ["/kabinet", "/kabinet/zayavky", "/kabinet/profil", "/kabinet/dani", "/kabinet/stichka", thread, "/kabinet/liudy?q=ma", "/kabinet/liudy/maks_test", "/kabinet/povidomlennia", "/kabinet/povidomlennia/maks_test", "/kabinet/aktyvnist", "/kabinet/spilnota"]], [teen, ["/kabinet", "/kabinet/spilnota", "/kabinet/zayavky"]], [admin, ["/admin", "/admin/mozhlyvosti", `/admin/mozhlyvosti/${SLUG}`, "/admin/zvernennia", "/admin/moderatsiia", "/admin/korystuvachi", "/admin/zhurnal"]]];
+  const sets = [[g, PAGES], [user, ["/kabinet", "/kabinet/zayavky", "/kabinet/profil", "/kabinet/dani", "/kabinet/stichka", thread, "/kabinet/stichka?v=komandy", "/kabinet/liudy?vmiie=code", "/kabinet/liudy/maks_test", "/kabinet/povidomlennia", "/kabinet/povidomlennia/maks_test", "/kabinet/aktyvnist", "/kabinet/spilnota"]], [teen, ["/kabinet", "/kabinet/spilnota", "/kabinet/zayavky"]], [admin, ["/admin", "/admin/mozhlyvosti", `/admin/mozhlyvosti/${SLUG}`, "/admin/zvernennia", "/admin/moderatsiia", "/admin/korystuvachi", "/admin/zhurnal"]]];
   for (const [p, urls] of sets) {
     p.problems.length = 0;
     // з непрочитаним: лічильник на вкладці колись розширював сторінку
@@ -522,6 +643,8 @@ test("немає горизонтальної прокрутки й помило
         assert.ok([200, 304].includes((await p.open(BASE + u)).status()), u);
         const extra = await overflow(p);
         assert.ok(extra <= 0, `${u} ширший за екран ${width} на ${extra}: ${await wideElements(p)}`);
+        // відкрита картка заявки не ширша за свій список
+        if (u === "/kabinet/zayavky") assert.ok(await p.$$eval("[data-app]", (x) => x.every((li) => { li.querySelector("details").open = true; return li.getBoundingClientRect().right <= li.parentElement.getBoundingClientRect().right + 0.5; })), `картка заявки виходить за край на ${width}`);
         if (u.startsWith("/kabinet/povidomlennia/")) assert.ok((await p.$eval("[data-chat-person] b", (e) => e.clientHeight)) < 40, `юзернейм у чаті стиснуто на ${width}`);
         // SHOTS=папка npm test — ще й зберегти знімки кабінету й адмінки
         if (process.env.SHOTS && (p !== g || u === "/uviyty") && width !== 768) await p.screenshot({ path: path.join(process.env.SHOTS, `${p === teen ? "new" : ""}${width}${u.replace(/[/?=]/g, "_")}.png`), fullPage: true });

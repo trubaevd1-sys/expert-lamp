@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { todayKyiv } from "./status";
+import type { Skill } from "./community";
 import { clearSavedAction, setSavedAction, syncSavedAction } from "@/app/kabinet/actions";
 
 /* ---------- Сьогоднішня дата (тільки в браузері) ---------- */
@@ -115,7 +116,7 @@ function setSynced(on: boolean) {
 
 /* ---------- Поточний користувач (для шапки й кнопок) ---------- */
 
-export type Me = { username: string | null; firstName: string; initials: string; avatar: string | null; role: "user" | "admin"; onboarded: boolean; tracked: string[] };
+export type Me = { username: string | null; firstName: string; initials: string; avatar: string | null; role: "user" | "admin"; onboarded: boolean; tracked: string[]; skills: Skill[] };
 
 /** undefined — ще завантажується, null — гість. */
 let meState: Me | null | undefined = undefined;
