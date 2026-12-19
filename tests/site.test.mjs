@@ -463,7 +463,7 @@ test("немає горизонтальної прокрутки й помило
       await db.execute("UPDATE users SET activity_seen_at = '2020-01-01' WHERE email = 'user@example.com'");
       await p.setViewport({ width: 360, height: 900 });
       await p.open(`${BASE}/kabinet`);
-      await p.waitForFunction(() => document.querySelector("main nav a .sr-only, nav[aria-label='Розділи кабінету'] .sr-only"));
+      await p.waitForFunction(() => document.querySelector("nav[aria-label='Розділи кабінету'] .sr-only"));
       assert.ok((await overflow(p)) <= 0, `кабінет із лічильником: ${await wideElements(p)}`);
     }
     for (const width of [360, 768, 1440]) {
@@ -472,6 +472,7 @@ test("немає горизонтальної прокрутки й помило
         assert.ok([200, 304].includes((await p.open(BASE + u)).status()), u);
         const extra = await overflow(p);
         assert.ok(extra <= 0, `${u} ширший за екран ${width} на ${extra}: ${await wideElements(p)}`);
+        if (u.startsWith("/kabinet/povidomlennia/")) assert.ok((await p.$eval("[data-chat-person] b", (e) => e.clientHeight)) < 40, `юзернейм у чаті стиснуто на ${width}`);
         // SHOTS=папка npm test — ще й зберегти знімки кабінету й адмінки
         if (process.env.SHOTS && p !== g && width !== 768) await p.screenshot({ path: path.join(process.env.SHOTS, `${width}${u.replace(/[/?=]/g, "_")}.png`), fullPage: true });
       }

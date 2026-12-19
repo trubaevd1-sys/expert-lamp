@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireCommunityPage } from "@/server/page-guards";
 import { getActivity } from "@/server/community";
+import { AppPage, Empty, Loading } from "@/components/AppPage";
 import { Avatar } from "@/components/Avatar";
 import { timeAgo } from "@/lib/community";
 import { MarkSeen } from "./MarkSeen";
@@ -17,11 +18,11 @@ async function Content() {
   return (
     <>
       <MarkSeen />
-      <ul className="space-y-3">
+      <ul className="divide-y divide-line">
         {items.map((a) => (
           <li key={`${a.kind}-${a.person.username}-${a.postId}`}>
-            <Link href={a.postId ? `/kabinet/stichka/${a.postId}` : `/kabinet/liudy/${a.person.username}`} className={`flex items-start gap-3 rounded-2xl border-2 border-ink p-4 hover:shadow-[4px_4px_0_#0A0A0A] ${a.fresh ? "bg-lime" : "bg-white"}`}>
-              <Avatar src={a.person.avatar} initials={a.person.initials} size={44} className="bg-white" />
+            <Link href={a.postId ? `/kabinet/stichka/${a.postId}` : `/kabinet/liudy/${a.person.username}`} className={`flex items-start gap-3 px-5 py-4 hover:bg-paper md:px-7 ${a.fresh ? "bg-lime/25" : ""}`}>
+              <Avatar src={a.person.avatar} initials={a.person.initials} size={44} />
               <span className="min-w-0 flex-1">
                 <span><b className="break-all">{a.person.username}</b> {VERB[a.kind]} <span className="text-sm text-graphite">· {timeAgo(a.at, now)}</span></span>
                 {a.text && <span className="mt-1 line-clamp-2 block [overflow-wrap:anywhere]">{a.text}</span>}
@@ -29,7 +30,7 @@ async function Content() {
             </Link>
           </li>
         ))}
-        {items.length === 0 && <li className="rounded-3xl border-2 border-dashed border-ink bg-white p-8 text-center text-lg">Тут з’являться вподобання, відповіді й підписники.</li>}
+        {items.length === 0 && <li><Empty title="Поки порожньо" text="Тут з’являться вподобання, відповіді й підписники." /></li>}
       </ul>
     </>
   );
@@ -37,9 +38,8 @@ async function Content() {
 
 export default function ActivityPage() {
   return (
-    <div className="container-page max-w-3xl pt-8 md:pt-10">
-      <h1 className="mb-6 text-[clamp(2.2rem,6vw,3.5rem)]">Активність</h1>
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-white" />}><Content /></Suspense>
-    </div>
+    <AppPage title="Активність">
+      <Suspense fallback={<Loading className="h-64" />}><Content /></Suspense>
+    </AppPage>
   );
 }

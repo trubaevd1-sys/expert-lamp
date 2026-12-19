@@ -19,18 +19,18 @@ export function CommunitySettings({ username, policy, children }: { username: st
   const [msg, setMsg] = useState("");
   const [busy, start] = useTransition();
   return (
-    <div className="mt-6 space-y-6">
-      <section className="rounded-3xl border-2 border-ink bg-white p-5 md:p-6">
+    <div className="divide-y divide-line">
+      <section className="app-sec">
         <form onSubmit={keepValues(action)} className="space-y-4">
-          <Field label="Юзернейм" name="username" error={state.error} hint="Змінити можна раз на 14 днів.">
+          <Field label="Юзернейм" name="username" error={state.error} hint="Змінити можна раз на 14 днів. Учасники бачать юзернейм, ім’я, фото, «Про себе» й інтереси. Решту — ні.">
             <input id="username" name="username" defaultValue={username} required maxLength={21} autoComplete="off" autoCapitalize="none" spellCheck={false} className={inputCls} aria-invalid={!!state.error} />
           </Field>
-          <div className="flex items-center gap-3"><button type="submit" disabled={pending} className="min-h-12 rounded-full border-2 border-ink bg-lime px-5 font-bold">Зберегти</button><p role="status" className="font-semibold">{state.ok && "✓ Збережено"}</p></div>
+          <div className="flex items-center gap-3"><button type="submit" disabled={pending} className="app-btn app-btn-lime">Зберегти</button><p role="status" className="font-semibold">{state.ok && "✓ Збережено"}</p></div>
         </form>
       </section>
-      <section className="rounded-3xl border-2 border-ink bg-white p-5 md:p-6">
+      <section className="app-sec">
         <fieldset disabled={busy}>
-          <legend className="font-display text-2xl font-black italic">Хто може написати мені першим</legend>
+          <legend className="font-display text-xl font-black italic">Хто може написати мені першим</legend>
           <div className="mt-3 space-y-1">
             {(Object.entries(DM_POLICIES) as [DmPolicy, string][]).map(([k, v]) => (
               <label key={k} className="flex min-h-11 cursor-pointer items-center gap-3 font-semibold">
@@ -44,10 +44,10 @@ export function CommunitySettings({ username, policy, children }: { username: st
         <p role="status" className="mt-2 font-semibold">{msg}</p>
       </section>
       {children}
-      <section className="rounded-3xl border-2 border-ink bg-white p-5 md:p-6">
-        <h2 className="text-2xl">Вийти зі спільноти</h2>
+      <section className="app-sec">
+        <h2 className="text-xl">Вийти зі спільноти</h2>
         <p className="mt-2">Видалимо твої дописи, вподобання, підписки й усі розмови. Кабінет, збережене й трекер лишаться.</p>
-        <button type="button" disabled={busy} className="mt-4 min-h-12 rounded-full border-2 border-ink bg-flamingo px-5 font-bold"
+        <button type="button" disabled={busy} className="app-btn mt-4 text-[#B42318]"
           onClick={() => { if (confirm("Видалити всі твої дописи й розмови назавжди?")) start(async () => { await leaveAction(); refreshMe(); router.replace("/kabinet"); }); }}>
           Вийти зі спільноти
         </button>

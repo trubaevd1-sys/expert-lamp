@@ -15,4 +15,4 @@ export function Field({
 }
 
 export const inputCls =
-  "block min-h-12 w-full rounded-xl border-2 border-ink bg-white px-4 text-base placeholder:text-graphite aria-[invalid=true]:border-[#B42318]";
+  "field block min-h-12 w-full rounded-xl border-2 border-ink bg-white px-4 text-base placeholder:text-graphite aria-[invalid=true]:border-[#B42318]";

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { requireCommunityPage } from "@/server/page-guards";
 import { chatState, findConversation, findMember, getMessages, toPerson } from "@/server/community";
+import { Loading } from "@/components/AppPage";
 import { NotHere } from "@/components/community/NotHere";
 import { Chat } from "./Chat";
 
@@ -19,9 +19,9 @@ async function Content({ params }: Pick<PageProps<"/kabinet/povidomlennia/[usern
 
 export default function ChatPage({ params }: PageProps<"/kabinet/povidomlennia/[username]">) {
   return (
-    <div className="container-page max-w-3xl pt-6">
-      <p className="mb-4"><Link href="/kabinet/povidomlennia" className="link-underline font-bold">← Усі розмови</Link></p>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-white" />}><Content params={params} /></Suspense>
+    <div className="mx-auto -mb-8 max-w-2xl lg:mb-0 lg:pt-8">
+      <h1 className="sr-only">Розмова</h1>
+      <div className="surface"><Suspense fallback={<Loading />}><Content params={params} /></Suspense></div>
     </div>
   );
 }

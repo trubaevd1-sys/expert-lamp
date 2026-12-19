@@ -5,6 +5,7 @@ import { requireUserPage } from "@/server/page-guards";
 import { listUserSessions } from "@/server/auth";
 import { formatDate } from "@/lib/format";
 import { DeleteAccount, LogoutButtons } from "./DangerZone";
+import { Loading, SettingsPage } from "@/components/AppPage";
 import { IconShield } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Безпека й дані" };
@@ -27,9 +28,9 @@ async function Data() {
   const u = await requireUserPage();
   const sessions = await listUserSessions(u.id);
   return (
-    <div className="space-y-6">
-      <section className="rounded-3xl border-2 border-ink bg-white p-5 md:p-8">
-        <h2 className="text-2xl">Як ти входиш</h2>
+    <div className="divide-y divide-line">
+      <section className="app-sec">
+        <h2 className="text-xl">Як ти входиш</h2>
         <dl className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl bg-paper p-4"><dt className="text-sm font-semibold text-graphite">Пошта</dt><dd className="font-bold break-all">{u.email ? mask(u.email) : "—"}</dd></div>
           <div className="rounded-2xl bg-paper p-4"><dt className="text-sm font-semibold text-graphite">Телефон</dt><dd className="font-bold">{u.phone ? mask(u.phone) : "—"}</dd></div>
@@ -37,9 +38,9 @@ async function Data() {
         <p className="mt-4 flex gap-2 text-sm text-graphite"><IconShield className="size-5 shrink-0" /> Ми ніколи не просимо код у чаті, дзвінком чи листом. Якщо хтось просить — це шахрай.</p>
       </section>
 
-      <section className="rounded-3xl border-2 border-ink bg-white p-5 md:p-8">
-        <h2 className="text-2xl">Активні входи</h2>
-        <ul className="mt-4 divide-y-2 divide-ink/10">
+      <section className="app-sec">
+        <h2 className="text-xl">Активні входи</h2>
+        <ul className="mt-4 divide-y divide-line">
           {sessions.map((s, i) => (
             <li key={i} className="flex justify-between gap-3 py-2">
               <span className="font-semibold">{device(s.user_agent ?? "")}</span>
@@ -50,16 +51,16 @@ async function Data() {
         <div className="mt-5"><LogoutButtons /></div>
       </section>
 
-      <section className="rounded-3xl border-2 border-ink bg-white p-5 md:p-8">
-        <h2 className="text-2xl">Твої дані</h2>
+      <section className="app-sec">
+        <h2 className="text-xl">Твої дані</h2>
         <p className="mt-2 max-w-2xl">
           Можеш будь-коли завантажити все, що ми про тебе зберігаємо, або видалити акаунт. Детальніше — у{" "}
-          <Link href="/pryvatnist" className="link-underline font-semibold">Політиці конфіденційності</Link>.
+          <Link href="/pryvatnist" className="link-underline font-semibold">Політиці конфіденційності</Link>. Правила — в <Link href="/umovy" className="link-underline font-semibold">Умовах</Link>.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <a href="/api/me/export" download className="btn-primary">Завантажити мої дані (JSON)</a>
+          <a href="/api/me/export" download className="app-btn">Завантажити мої дані (JSON)</a>
         </div>
-        <div className="mt-8 border-t-2 border-ink/10 pt-6">
+        <div className="mt-8 border-t border-line pt-6">
           <DeleteAccount />
         </div>
       </section>
@@ -69,13 +70,8 @@ async function Data() {
 
 export default function DataPage() {
   return (
-    <div className="container-page max-w-3xl pt-10">
-      <h1 className="text-[clamp(2.2rem,6vw,3.5rem)]">Безпека й дані</h1>
-      <div className="mt-8">
-        <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-white" />}>
-          <Data />
-        </Suspense>
-      </div>
-    </div>
+    <SettingsPage active="/kabinet/dani">
+      <Suspense fallback={<Loading />}><Data /></Suspense>
+    </SettingsPage>
   );
 }

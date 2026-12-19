@@ -13,11 +13,11 @@ export function LogoutButtons() {
   const [msg, setMsg] = useState("");
   return (
     <div className="flex flex-wrap gap-3">
-      <button type="button" disabled={pending} className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-bold hover:bg-lime"
+      <button type="button" disabled={pending} className="app-btn"
         onClick={() => start(async () => { await logoutAction(); forgetMe(); router.replace("/"); router.refresh(); })}>
         <IconLogout className="size-5" /> Вийти
       </button>
-      <button type="button" disabled={pending} className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-bold hover:bg-lime"
+      <button type="button" disabled={pending} className="app-btn"
         onClick={() => start(async () => { await logoutEverywhereAction(); setMsg("Готово: інші пристрої відключено."); router.refresh(); })}>
         Вийти на всіх інших пристроях
       </button>
@@ -41,24 +41,24 @@ export function DeleteAccount() {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-ink bg-flamingo px-5 font-bold">
+      <button type="button" onClick={() => setOpen(true)} className="app-btn text-[#B42318]">
         <IconTrash className="size-5" /> Видалити акаунт
       </button>
     );
   }
   return (
-    <form action={action} className="space-y-3 rounded-2xl border-2 border-ink bg-flamingo p-4">
+    <form action={action} className="space-y-3 rounded-2xl bg-flamingo/30 p-4">
       <p className="font-bold">Це назавжди. Ми видалимо профіль, фото, збережене, трекер і всі сесії.</p>
       <label className="block">
         <span className="text-sm font-semibold">Напиши <b>ВИДАЛИТИ</b>, щоб підтвердити</span>
-        <input name="confirm" autoComplete="off" className="mt-1 block min-h-12 w-full rounded-xl border-2 border-ink bg-white px-3" />
+        <input name="confirm" autoComplete="off" className="field mt-1 block min-h-12 w-full px-3" />
       </label>
       {state.error && <p role="alert" className="font-semibold text-[#7A0F0F]">{state.error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={pending} className="min-h-12 rounded-full border-2 border-ink bg-ink px-5 font-bold text-white">
+        <button type="submit" disabled={pending} className="app-btn app-btn-dark">
           {pending ? "Видаляємо…" : "Видалити назавжди"}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="min-h-12 rounded-full border-2 border-ink bg-white px-5 font-bold">Скасувати</button>
+        <button type="button" onClick={() => setOpen(false)} className="app-btn">Скасувати</button>
       </div>
     </form>
   );

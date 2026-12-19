@@ -48,7 +48,16 @@ export const wideElements = (page) => page.evaluate(() => {
 /** Клік по кнопці або посиланню за текстом — коли React уже оживив елемент. */
 export async function clickText(page, text, root = "main") {
   const h = await page.waitForFunction((t, r) => [...document.querySelectorAll(`${r} button, ${r} a, ${r} label`)].find((e) => e.textContent.trim().includes(t) && !e.disabled && e.getClientRects().length > 0 && Object.keys(e).some((k) => k.startsWith("__reactProps"))), {}, text, root);
-  await h.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  // прокрутка на сайті плавна: клікаємо, лише коли кнопка вже стоїть на місці
+  await h.evaluate(async (e) => {
+    e.scrollIntoView({ block: "center", behavior: "instant" });
+    for (let y = NaN, same = 0; same < 3;) {
+      await new Promise(requestAnimationFrame);
+      const now = e.getBoundingClientRect().top;
+      same = now === y ? same + 1 : 0;
+      y = now;
+    }
+  });
   await h.click();
 }
 

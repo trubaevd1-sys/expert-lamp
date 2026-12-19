@@ -40,7 +40,7 @@ export function SaveButton({ slug, title, variant = "icon" }: { slug: string; ti
         toggleSaved(slug);
         setPulse((p) => p + 1);
       }}
-      className={`relative z-10 grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink transition-colors ${saved ? "bg-ink text-lime" : "bg-white hover:bg-lime"}`}
+      className={`save-icon relative z-10 grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink transition-colors ${saved ? "bg-ink text-lime" : "bg-white hover:bg-lime"}`}
     >
       <IconBookmark key={pulse} filled={saved} className={`size-5 ${pulse ? "animate-wiggle" : ""}`} />
     </button>

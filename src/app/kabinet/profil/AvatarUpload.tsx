@@ -51,7 +51,7 @@ export function AvatarUpload({ src, initials }: { src: string | null; initials: 
   return (
     <div className="flex flex-wrap items-center gap-5">
       <div className="relative">
-        <Avatar src={preview ?? src} initials={initials} size={112} className="shadow-[5px_5px_0_#0A0A0A]" />
+        <Avatar src={preview ?? src} initials={initials} size={96} />
         {pending && <span className="absolute inset-0 grid place-items-center rounded-full bg-white/70 text-sm font-bold">…</span>}
       </div>
       <div className="space-y-2">
@@ -68,7 +68,7 @@ export function AvatarUpload({ src, initials }: { src: string | null; initials: 
           }}
         />
         <div className="flex flex-wrap gap-2">
-          <label htmlFor="avatar-input" className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-ink bg-lime px-4 font-bold focus-within:outline">
+          <label htmlFor="avatar-input" className="app-btn cursor-pointer">
             <IconCamera className="size-4" /> {src ? "Змінити фото" : "Додати фото"}
           </label>
           {src && (
@@ -76,7 +76,7 @@ export function AvatarUpload({ src, initials }: { src: string | null; initials: 
               type="button"
               disabled={pending}
               onClick={() => start(async () => { await removeAvatarAction(); setPreview(null); refreshMeHard(); router.refresh(); })}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold hover:bg-paper"
+              className="app-btn"
             >
               <IconTrash className="size-4" /> Прибрати
             </button>

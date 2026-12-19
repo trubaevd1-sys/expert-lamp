@@ -5,6 +5,7 @@ import { getApplications, APP_STATUSES } from "@/server/account";
 import { getOpportunities } from "@/lib/data";
 import { getStatus, STATUS_LABEL, todayKyiv } from "@/lib/status";
 import { formatDate } from "@/lib/format";
+import { AppPage, Loading } from "@/components/AppPage";
 import { Tracker } from "./Tracker";
 
 export const metadata: Metadata = { title: "Мої заявки" };
@@ -28,14 +29,9 @@ async function List() {
 
 export default function ApplicationsPage() {
   return (
-    <div className="container-page pt-10">
-      <h1 className="text-[clamp(2.2rem,6vw,3.5rem)]">Мої <span className="mark">заявки</span></h1>
-      <p className="mt-2 max-w-2xl text-graphite">Відстежуй, що плануєш, що вже подано і що чекає результату. Зміни зберігаються автоматично.</p>
-      <div className="mt-8">
-        <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-white" />}>
-          <List />
-        </Suspense>
-      </div>
-    </div>
+    <AppPage title="Мої заявки" wide bare>
+      <p className="mb-5 max-w-2xl text-graphite">Що плануєш, що подано і що чекає результату. Зміни зберігаються самі.</p>
+      <Suspense fallback={<Loading className="h-64 rounded-3xl bg-white" />}><List /></Suspense>
+    </AppPage>
   );
 }

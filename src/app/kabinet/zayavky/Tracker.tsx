@@ -25,23 +25,23 @@ export function Tracker({ items: initial, statuses }: { items: Item[]; statuses:
 
   if (items.length === 0) {
     return (
-      <div className="rounded-3xl border-2 border-dashed border-ink bg-white p-8 text-center">
+      <div className="surface px-6 py-14 text-center">
         <p className="text-lg font-bold">Трекер порожній</p>
         <p className="mt-2 text-graphite">Відкрий будь-яку можливість і натисни «Додати в трекер».</p>
-        <Link href="/mozhlyvosti" className="btn-primary mt-6">До каталогу</Link>
+        <Link href="/mozhlyvosti" className="app-btn app-btn-lime mt-6">До каталогу</Link>
       </div>
     );
   }
 
   return (
     <>
-      <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+      <div className="relative -mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
         <div role="group" aria-label="Фільтр за статусом" className="flex w-max gap-2 pb-1">
           {[["all", "Усі"], ...Object.entries(statuses)].map(([k, v]) => {
             const n = k === "all" ? items.length : items.filter((x) => x.status === k).length;
             return (
               <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}
-                className={`min-h-10 whitespace-nowrap rounded-full border-2 border-ink px-3 text-sm font-bold ${filter === k ? "bg-ink text-white" : "bg-white hover:bg-lime"}`}>
+                className={`min-h-10 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold ${filter === k ? "bg-ink text-white" : "bg-white hover:bg-ink/5"}`}>
                 {v} <span className="opacity-60">{n}</span>
               </button>
             );
@@ -49,11 +49,11 @@ export function Tracker({ items: initial, statuses }: { items: Item[]; statuses:
         </div>
       </div>
 
-      <ul className="mt-6 grid gap-5 lg:grid-cols-2">
+      <ul className="mt-4 grid items-start gap-4 xl:grid-cols-2">
         {shown.map((it) => {
           const done = it.checklist.filter((c) => c.done).length;
           return (
-            <li key={it.slug} className="flex flex-col rounded-3xl border-2 border-ink bg-white p-5">
+            <li key={it.slug} className="flex flex-col rounded-3xl border border-line bg-white p-5 md:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <Link href={`/mozhlyvosti/${it.slug}`} className="link-underline font-display text-xl font-black italic">{it.title}</Link>
@@ -61,7 +61,7 @@ export function Tracker({ items: initial, statuses }: { items: Item[]; statuses:
                 </div>
                 <button type="button" aria-label={`Прибрати «${it.title}» з трекера`}
                   onClick={() => { if (confirm("Прибрати з трекера? Нотатки й чекліст зникнуть.")) { setItems((xs) => xs.filter((x) => x.slug !== it.slug)); start(() => untrackAction(it.slug).then(refreshMe)); } }}
-                  className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink hover:bg-flamingo">
+                  className="grid size-10 shrink-0 place-items-center rounded-full text-graphite hover:bg-paper hover:text-ink">
                   <IconTrash className="size-4" />
                 </button>
               </div>
@@ -69,7 +69,7 @@ export function Tracker({ items: initial, statuses }: { items: Item[]; statuses:
               <label className="mt-4 block text-sm font-bold" htmlFor={`st-${it.slug}`}>Статус</label>
               <select id={`st-${it.slug}`} value={it.status}
                 onChange={(e) => patch(it.slug, { status: e.target.value }, { status: e.target.value })}
-                className="mt-1 min-h-11 w-full rounded-xl border-2 border-ink bg-paper px-3 font-bold">
+                className="field mt-1 min-h-11 w-full px-3 font-semibold">
                 {Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
 
@@ -103,8 +103,8 @@ export function Tracker({ items: initial, statuses }: { items: Item[]; statuses:
                   patch(it.slug, { checklist }, { checklist });
                   input.value = "";
                 }}>
-                  <input name="t" maxLength={160} placeholder="Свій пункт…" aria-label="Новий пункт чекліста" className="min-h-10 min-w-0 flex-1 rounded-xl border-2 border-ink/30 px-3 text-sm focus:border-ink" />
-                  <button type="submit" aria-label="Додати пункт" className="grid size-10 place-items-center rounded-xl border-2 border-ink bg-lime"><IconPlus className="size-4" /></button>
+                  <input name="t" maxLength={160} placeholder="Свій пункт…" aria-label="Новий пункт чекліста" className="field min-h-11 min-w-0 flex-1 px-3 text-sm" />
+                  <button type="submit" aria-label="Додати пункт" className="grid size-11 place-items-center rounded-xl bg-lime"><IconPlus className="size-4" /></button>
                 </form>
               </fieldset>
 
@@ -112,7 +112,7 @@ export function Tracker({ items: initial, statuses }: { items: Item[]; statuses:
               <textarea id={`n-${it.slug}`} defaultValue={it.note} maxLength={1000} rows={2}
                 placeholder="Наприклад: попросити рекомендаційний лист у класної керівниці"
                 onBlur={(e) => { if (e.target.value !== it.note) patch(it.slug, { note: e.target.value }, { note: e.target.value }); }}
-                className="mt-1 w-full rounded-xl border-2 border-ink/30 px-3 py-2 text-sm focus:border-ink" />
+                className="field mt-1 w-full px-3 py-2 text-sm" />
               <a href={it.sourceUrl} target="_blank" rel="noopener noreferrer" className="link-underline mt-3 self-start text-sm font-semibold">Офіційне джерело ↗</a>
             </li>
           );

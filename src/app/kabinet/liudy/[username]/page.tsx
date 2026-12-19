@@ -4,8 +4,9 @@ import { Suspense } from "react";
 import { requireCommunityPage } from "@/server/page-guards";
 import { chatState, findConversation, findMember, getFeed, toPerson } from "@/server/community";
 import { getDirections } from "@/lib/data";
-import { Avatar } from "@/components/Avatar";
+import { Loading } from "@/components/AppPage";
 import { Feed } from "@/components/community/Feed";
+import { ProfileHeader } from "@/components/community/ProfileHeader";
 import { NotHere } from "@/components/community/NotHere";
 import { ProfileActions } from "./ProfileActions";
 
@@ -24,39 +25,24 @@ async function Content({ params }: Pick<PageProps<"/kabinet/liudy/[username]">, 
   const canWrite = !own && (await chatState(me, m, conv)) !== "closed";
   const n = Number(m.followers);
   return (
-    <>
-      <section className="rounded-3xl border-2 border-ink bg-lime p-5 md:p-8">
-        <div className="flex flex-wrap items-center gap-5">
-          <Avatar src={p.avatar} initials={p.initials} size={96} className="bg-white shadow-[4px_4px_0_#0A0A0A]" />
-          <div className="min-w-0 flex-1">
-            <h1 className="break-all text-[clamp(1.8rem,6vw,3rem)]">{p.username}</h1>
-            <p className="mt-2 font-semibold">{p.name} · підписників: {n}{Boolean(m.follows_me) && !own && <span className="tag ml-2 bg-white">Підписаний(-а) на тебе</span>}</p>
-          </div>
-        </div>
-        {m.bio && <p className="mt-5 max-w-xl whitespace-pre-wrap [overflow-wrap:anywhere] text-lg">{m.bio}</p>}
-        {interests.length > 0 && (
-          <ul className="mt-4 flex flex-wrap gap-2" aria-label="Інтереси">
-            {getDirections().filter((d) => interests.includes(d.slug)).map((d) => <li key={d.slug} className="tag border-2 border-ink bg-white">{d.title}</li>)}
-          </ul>
-        )}
-        <div className="mt-6">
-          {own
-            ? <div className="flex flex-wrap gap-2"><Link href="/kabinet/profil" className="btn-ghost bg-white">Змінити профіль</Link><Link href="/kabinet/spilnota" className="btn-ghost bg-white">Юзернейм і приватність</Link></div>
-            : <ProfileActions username={p.username} following={Boolean(m.following)} blocked={Boolean(m.i_blocked)} canWrite={canWrite} />}
-        </div>
-      </section>
-      <section aria-labelledby="posts" className="mt-8">
-        <h2 id="posts" className="mb-4 text-2xl">Дописи</h2>
+    <div className="surface md:mt-6 lg:mt-8">
+      <ProfileHeader avatar={p.avatar} initials={p.initials} name={p.name} username={p.username} bio={m.bio} interests={getDirections().filter((d) => interests.includes(d.slug))}
+        meta={<p>підписників: {n}{Boolean(m.follows_me) && !own && <span className="tag ml-2 bg-lime text-ink">Підписаний(-а) на тебе</span>}</p>}
+        actions={own
+          ? <div className="flex flex-wrap gap-2"><Link href="/kabinet/profil" className="app-btn">Змінити профіль</Link><Link href="/kabinet/spilnota" className="app-btn">Приватність</Link></div>
+          : <ProfileActions username={p.username} following={Boolean(m.following)} blocked={Boolean(m.i_blocked)} canWrite={canWrite} />} />
+      <section aria-labelledby="posts" className="border-t border-line">
+        <h2 id="posts" className="px-5 pb-1 pt-5 text-xl md:px-7">Дописи</h2>
         <Feed posts={feed.posts} next={feed.next} filter={filter} now={new Date().toISOString()} empty={m.i_blocked ? "Ти заблокував(-ла) цю людину." : "Дописів ще немає."} />
       </section>
-    </>
+    </div>
   );
 }
 
 export default function PersonPage({ params }: PageProps<"/kabinet/liudy/[username]">) {
   return (
-    <div className="container-page max-w-3xl pt-8">
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-white" />}><Content params={params} /></Suspense>
+    <div className="mx-auto max-w-2xl">
+      <Suspense fallback={<Loading className="mt-8 h-96 rounded-3xl bg-white" />}><Content params={params} /></Suspense>
     </div>
   );
 }

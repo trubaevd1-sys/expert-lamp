@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireCommunityPage } from "@/server/page-guards";
 import { listDialogs } from "@/server/community";
+import { AppPage, Empty, Loading } from "@/components/AppPage";
 import { Avatar } from "@/components/Avatar";
 import { timeAgo } from "@/lib/community";
 
@@ -13,25 +14,21 @@ async function Content() {
   const dialogs = await listDialogs(u.id);
   const now = new Date().toISOString();
   return (
-    <ul className="space-y-3">
+    <ul className="divide-y divide-line">
       {dialogs.map((d) => (
         <li key={d.person.username}>
-          <Link href={`/kabinet/povidomlennia/${d.person.username}`} className={`flex items-center gap-3 rounded-2xl border-2 border-ink p-4 hover:shadow-[4px_4px_0_#0A0A0A] ${d.unread ? "bg-lime" : "bg-white"}`}>
-            <Avatar src={d.person.avatar} initials={d.person.initials} size={52} className="bg-white" />
+          <Link href={`/kabinet/povidomlennia/${d.person.username}`} className={`flex items-center gap-3 px-5 py-4 hover:bg-paper md:px-7 ${d.unread ? "bg-lime/25" : ""}`}>
+            <Avatar src={d.person.avatar} initials={d.person.initials} size={52} />
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-baseline gap-x-2"><b className="break-all">{d.person.username}</b><span className="text-sm text-graphite">{timeAgo(d.at, now)}</span>{d.request && <span className="tag bg-ember">Запит</span>}</span>
-              <span className={`block truncate ${d.unread ? "font-bold" : ""}`}>{d.lastMine && "Ти: "}{d.last}</span>
+              <span className={`block truncate ${d.unread ? "font-bold" : "text-graphite"}`}>{d.lastMine && "Ти: "}{d.last}</span>
             </span>
-            {d.unread && <span className="sr-only">Нове</span>}
+            {d.unread && <span className="size-3 shrink-0 rounded-full bg-ember"><span className="sr-only">Нове</span></span>}
           </Link>
         </li>
       ))}
       {dialogs.length === 0 && (
-        <li className="rounded-3xl border-2 border-dashed border-ink bg-white p-8 text-center">
-          <p className="text-lg font-bold">Розмов ще немає</p>
-          <p className="mt-2 text-graphite">Відкрий профіль людини й натисни «Написати».</p>
-          <Link href="/kabinet/liudy" className="btn-primary mt-5">Знайти людину</Link>
-        </li>
+        <li><Empty title="Розмов ще немає" text="Відкрий профіль людини й натисни «Написати»."><Link href="/kabinet/liudy" className="app-btn app-btn-lime">Знайти людину</Link></Empty></li>
       )}
     </ul>
   );
@@ -39,9 +36,8 @@ async function Content() {
 
 export default function MessagesPage() {
   return (
-    <div className="container-page max-w-3xl pt-8 md:pt-10">
-      <h1 className="mb-6 text-[clamp(2.2rem,6vw,3.5rem)]">Повідомлення</h1>
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-white" />}><Content /></Suspense>
-    </div>
+    <AppPage title="Повідомлення">
+      <Suspense fallback={<Loading className="h-64" />}><Content /></Suspense>
+    </AppPage>
   );
 }

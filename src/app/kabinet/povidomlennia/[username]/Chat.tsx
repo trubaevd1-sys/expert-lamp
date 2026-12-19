@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { answerRequestAction, blockAction, sendMessageAction } from "../../community-actions";
 import { Avatar } from "@/components/Avatar";
 import { ReportMenu } from "@/components/community/ReportMenu";
+import { IconArrow, IconSend } from "@/components/icons";
 import { refreshUnread, useHydrated } from "@/lib/client-hooks";
 import { MESSAGE_MAX, type ChatState, type Message, type Person } from "@/lib/community";
 
@@ -85,22 +86,23 @@ export function Chat({ person, initial, initialState }: { person: Person; initia
 
   const canType = state === "none" || state === "open";
   return (
-    <section aria-label={`Розмова з @${person.username}`} className="overflow-hidden rounded-3xl border-2 border-ink bg-white">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-2 border-ink bg-lime p-4">
-        <Link href={`/kabinet/liudy/${person.username}`} className="flex min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-0">
-          <Avatar src={person.avatar} initials={person.initials} size={44} className="bg-white" />
-          <span className="min-w-0"><b className="block break-all">@{person.username}</b><span className="text-sm">{person.name}</span></span>
+    <section aria-label={`Розмова з @${person.username}`} className="flex h-[calc(100dvh-8rem-2px)] min-h-[26rem] flex-col md:h-[calc(100dvh-8.5rem-4px)] lg:h-[calc(100dvh-9.5rem)]">
+      <header className="flex flex-wrap items-center gap-x-1 border-b border-line py-2 pl-2 pr-4">
+        <Link href="/kabinet/povidomlennia" aria-label="Усі розмови" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-paper"><IconArrow className="size-5 rotate-180" /></Link>
+        <Link href={`/kabinet/liudy/${person.username}`} data-chat-person className="flex min-w-0 shrink grow basis-[calc(100%-3.5rem)] items-center gap-3 sm:basis-0">
+          <Avatar src={person.avatar} initials={person.initials} size={44} />
+          <span className="min-w-0"><b className="block break-all leading-tight">{person.username}</b><span className="text-sm text-graphite">{person.name}</span></span>
         </Link>
-        <button type="button" onClick={() => setReport(report === "user" ? null : "user")} className="min-h-11 text-sm font-bold underline underline-offset-4 sm:px-2">Поскаржитися</button>
-        <button type="button" onClick={block} className="min-h-11 px-2 text-sm font-bold underline underline-offset-4">Заблокувати</button>
+        <button type="button" onClick={() => setReport(report === "user" ? null : "user")} className="ml-11 min-h-11 px-2 text-sm font-medium text-graphite underline underline-offset-4 hover:text-ink sm:ml-0">Поскаржитися</button>
+        <button type="button" onClick={block} className="min-h-11 px-2 text-sm font-medium text-graphite underline underline-offset-4 hover:text-ink">Заблокувати</button>
       </header>
       {report === "user" && <div className="px-4"><ReportMenu kind="user" target={person.username} onClose={() => setReport(null)} /></div>}
 
-      <div ref={box} role="log" aria-label="Повідомлення" tabIndex={0} className="h-[min(55vh,34rem)] space-y-3 overflow-y-auto p-4">
-        <p className="rounded-xl bg-paper p-3 text-sm">Не надсилай коди входу, документи, адресу, гроші чи відверті фото. Якщо просять або тиснуть — поскаржся й заблокуй. <Link href="/pidtrymka" className="link-underline font-semibold">Куди звернутися по допомогу</Link></p>
+      <div ref={box} role="log" aria-label="Повідомлення" tabIndex={0} className="relative min-h-0 flex-1 space-y-3 overflow-y-auto p-4 md:p-6">
+        <p className="mx-auto max-w-md text-center text-sm text-graphite">Не надсилай коди входу, документи, адресу, гроші чи відверті фото. Якщо просять або тиснуть — поскаржся й заблокуй. <Link href="/pidtrymka" className="link-underline font-semibold text-ink">Куди звернутися по допомогу</Link></p>
         {messages.map((m) => (
           <div key={m.id} className={`flex flex-col ${m.mine ? "items-end" : "items-start"}`}>
-            <p className={`max-w-[85%] whitespace-pre-wrap rounded-2xl border-2 border-ink px-3.5 py-2 [overflow-wrap:anywhere] ${m.mine ? "bg-lime" : "bg-white"}`}>{m.text}</p>
+            <p className={`max-w-[85%] whitespace-pre-wrap rounded-3xl px-4 py-2.5 [overflow-wrap:anywhere] ${m.mine ? "rounded-br-md bg-lime" : "rounded-bl-md bg-paper"}`}>{m.text}</p>
             <p className="mt-0.5 flex min-h-5 items-center gap-2 text-xs text-graphite">
               {hydrated && clock(m.createdAt)}
               {!m.mine && <button type="button" onClick={() => setReport(report === String(m.id) ? null : String(m.id))} className="min-h-6 underline">Скарга</button>}
@@ -110,14 +112,14 @@ export function Chat({ person, initial, initialState }: { person: Person; initia
         ))}
       </div>
 
-      <div className="border-t-2 border-ink bg-paper p-4">
+      <div className="border-t border-line p-3 md:p-4">
         {error && <p role="alert" className="mb-3 font-semibold text-[#B42318]">{error}</p>}
         {state === "incoming" && (
           <>
             <p className="font-bold">@{person.username} хоче з тобою поговорити</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" disabled={busy} onClick={() => answer(true)} className="min-h-12 rounded-full border-2 border-ink bg-lime px-5 font-bold">Прийняти</button>
-              <button type="button" disabled={busy} onClick={() => answer(false)} className="min-h-12 rounded-full border-2 border-ink bg-white px-5 font-bold">Відхилити</button>
+              <button type="button" disabled={busy} onClick={() => answer(true)} className="app-btn app-btn-lime">Прийняти</button>
+              <button type="button" disabled={busy} onClick={() => answer(false)} className="app-btn">Відхилити</button>
             </div>
             <p className="mt-2 text-sm text-graphite">Про відхилення людина не дізнається.</p>
           </>
@@ -128,11 +130,11 @@ export function Chat({ person, initial, initialState }: { person: Person; initia
           <form onSubmit={send} className="flex items-end gap-2">
             <label className="min-w-0 flex-1">
               <span className="sr-only">Повідомлення</span>
-              <textarea name="message" value={text} onChange={(e) => setText(e.target.value)} maxLength={MESSAGE_MAX} rows={2} placeholder={state === "none" ? "Перше повідомлення: представся й скажи, чому пишеш" : "Напиши…"}
+              <textarea name="message" value={text} onChange={(e) => setText(e.target.value)} maxLength={MESSAGE_MAX} rows={1} placeholder={state === "none" ? "Представся й скажи, чому пишеш" : "Напиши…"}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); send(); } }}
-                className="block w-full resize-none rounded-xl border-2 border-ink bg-white px-3 py-2 text-base placeholder:text-graphite" />
+                className="field-sizing-content block max-h-40 min-h-12 w-full resize-none rounded-3xl bg-paper px-4 py-3 text-base leading-normal placeholder:text-graphite" />
             </label>
-            <button type="submit" disabled={busy || !text.trim()} className="min-h-12 rounded-full border-2 border-ink bg-ink px-5 font-bold text-white disabled:bg-graphite">Надіслати</button>
+            <button type="submit" disabled={busy || !text.trim()} className="grid size-12 shrink-0 place-items-center rounded-full bg-lime hover:bg-lime-deep disabled:bg-paper disabled:text-graphite"><IconSend /><span className="sr-only">Надіслати</span></button>
           </form>
         )}
       </div>

@@ -12,21 +12,21 @@ export function ProfileActions({ username, following, blocked, canWrite }: { use
   const [report, setReport] = useState(false);
   const [pending, start] = useTransition();
   const act = (fn: () => Promise<unknown>) => start(async () => { await fn(); router.refresh(); });
-  const cls = "inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-ink px-5 font-bold";
+  const quiet = "min-h-11 px-2 text-sm font-semibold text-graphite underline underline-offset-4 hover:text-ink";
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {!blocked && (
-          <button type="button" disabled={pending} aria-pressed={following} onClick={() => act(() => followAction(username, !following))} className={`${cls} ${following ? "bg-white" : "bg-ink text-white"}`}>
+          <button type="button" disabled={pending} aria-pressed={following} onClick={() => act(() => followAction(username, !following))} className={`app-btn ${following ? "" : "app-btn-dark"}`}>
             {following ? "Ти підписаний(-а)" : "Підписатися"}
           </button>
         )}
-        {canWrite && <Link href={`/kabinet/povidomlennia/${username}`} className={`${cls} bg-white hover:bg-paper`}><IconChat className="size-5" /> Написати</Link>}
-        <button type="button" disabled={pending} className={`${cls} bg-white hover:bg-flamingo`}
+        {canWrite && <Link href={`/kabinet/povidomlennia/${username}`} className={"app-btn"}><IconChat className="size-5" /> Написати</Link>}
+        <button type="button" disabled={pending} className={blocked ? "app-btn" : quiet}
           onClick={() => { if (blocked || confirm(`Заблокувати @${username}? Ви не бачитимете дописів і повідомлень одне одного.`)) act(() => blockAction(username, !blocked)); }}>
           {blocked ? "Розблокувати" : "Заблокувати"}
         </button>
-        <button type="button" aria-expanded={report} onClick={() => setReport(!report)} className={`${cls} bg-white hover:bg-ember`}>Поскаржитися</button>
+        <button type="button" aria-expanded={report} onClick={() => setReport(!report)} className={quiet}>Поскаржитися</button>
       </div>
       {report && <ReportMenu kind="user" target={username} onClose={() => setReport(false)} />}
     </>

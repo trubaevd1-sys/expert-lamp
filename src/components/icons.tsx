@@ -34,3 +34,7 @@ export const IconTrash = ({ className }: P) => (<svg {...base(className)}><path 
 export const IconChat = ({ className }: P) => (<svg {...base(className)}><path d="M4 5h16v11H10l-5 4v-4H4z" /></svg>);
 export const IconPlus = ({ className }: P) => (<svg {...base(className)}><path d="M12 5v14M5 12h14" /></svg>);
 export const IconBook = ({ className }: P) => (<svg {...base(className)}><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5M8 7h7" /></svg>);
+export const IconFeed = ({ className }: P) => (<svg {...base(className)}><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" /></svg>);
+export const IconTasks = ({ className }: P) => (<svg {...base(className)}><rect x="4" y="4" width="16" height="17" rx="2.5" /><path d="M9 2.5v3M15 2.5v3M8 13l2.5 2.5L16 10" /></svg>);
+export const IconGear = ({ className }: P) => (<svg {...base(className)}><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.75" /><circle cx="8" cy="17" r="2.75" /></svg>);
+export const IconSend = ({ className }: P) => (<svg {...base(className)}><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" /></svg>);

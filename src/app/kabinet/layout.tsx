@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { KabinetTabs, TabList } from "./KabinetTabs";
+import { KabinetNav, NavView } from "./KabinetNav";
 
 export const metadata: Metadata = {
   title: { default: "Кабінет", template: "%s · Кабінет · WE МОЛОДЬ" },
@@ -9,15 +9,13 @@ export const metadata: Metadata = {
 
 export default function KabinetLayout({ children }: LayoutProps<"/kabinet">) {
   return (
-    <div className="bg-paper pb-16">
-      <div className="border-b-2 border-ink bg-white">
-        <div className="container-page py-3">
-          <Suspense fallback={<TabList active={null} />}>
-            <KabinetTabs />
-          </Suspense>
-        </div>
+    <div className="app-shell min-h-[calc(100dvh-4rem)] bg-paper md:min-h-[calc(100dvh-4.5rem)]">
+      <div className="container-page flex gap-8 pb-24 lg:pb-12">
+        <Suspense fallback={<NavView active={null} />}>
+          <KabinetNav />
+        </Suspense>
+        <div className="min-w-0 flex-1">{children}</div>
       </div>
-      {children}
     </div>
   );
 }

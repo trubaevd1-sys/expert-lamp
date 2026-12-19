@@ -17,7 +17,7 @@ export function JoinForm({ young }: { young: boolean }) {
     return r;
   }, { ok: false });
   return (
-    <form onSubmit={keepValues(action)} className="mt-6 space-y-5 rounded-3xl border-2 border-ink bg-white p-5 md:p-6">
+    <form onSubmit={keepValues(action)} className="mt-6 space-y-5 ">
       <Field label="Юзернейм" name="username" error={state.error} hint="3–20 символів: латинські букви, цифри, «_». Не став сюди прізвище чи рік народження.">
         <input id="username" name="username" required maxLength={21} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="napryklad_tak" className={inputCls} aria-invalid={!!state.error} />
       </Field>

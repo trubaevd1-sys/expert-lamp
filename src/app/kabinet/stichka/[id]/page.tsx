@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { requireCommunityPage } from "@/server/page-guards";
 import { getThread } from "@/server/community";
+import { AppPage, Loading } from "@/components/AppPage";
 import { Composer } from "@/components/community/Composer";
 import { PostCard } from "@/components/community/PostCard";
 import { NotHere } from "@/components/community/NotHere";
@@ -19,10 +19,10 @@ async function Content({ params }: Pick<PageProps<"/kabinet/stichka/[id]">, "par
     <>
       {t.parents.map((p) => <PostCard key={p.id} p={p} now={now} line />)}
       <PostCard key={t.post.id} p={t.post} now={now} main />
-      <section aria-labelledby="replies" className="mt-8">
-        <h2 id="replies" className="mb-4 text-2xl">Відповіді</h2>
+      <section aria-labelledby="replies" className="border-t border-line">
+        <h2 id="replies" className="sr-only">Відповіді</h2>
         <Composer key={t.post.id} parentId={t.post.id} placeholder={`Відповідь для @${t.post.author!.username}`} />
-        <ul className="mt-5 space-y-4">{t.replies.map((p) => <li key={p.id}><PostCard p={p} now={now} /></li>)}</ul>
+        <ul className="divide-y divide-line">{t.replies.map((p) => <li key={p.id}><PostCard p={p} now={now} /></li>)}</ul>
       </section>
     </>
   );
@@ -30,10 +30,8 @@ async function Content({ params }: Pick<PageProps<"/kabinet/stichka/[id]">, "par
 
 export default function ThreadPage({ params }: PageProps<"/kabinet/stichka/[id]">) {
   return (
-    <div className="container-page max-w-3xl pt-8">
-      <h1 className="sr-only">Допис</h1>
-      <p className="mb-5"><Link href="/kabinet/stichka" className="link-underline font-bold">← До стрічки</Link></p>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-white" />}><Content params={params} /></Suspense>
-    </div>
+    <AppPage title="Допис" back={{ href: "/kabinet/stichka", label: "До стрічки" }}>
+      <Suspense fallback={<Loading />}><Content params={params} /></Suspense>
+    </AppPage>
   );
 }

@@ -9,7 +9,7 @@ export function ReportMenu({ kind, target, onClose }: { kind: "post" | "message"
   const [msg, setMsg] = useState("");
   const [pending, start] = useTransition();
   return (
-    <div className="relative z-10 mt-3 rounded-2xl border-2 border-ink bg-paper p-4 text-left text-ink">
+    <div className="relative z-10 mt-3 rounded-2xl bg-paper p-4 text-left text-ink">
       {msg ? (
         <p role="status" className="font-semibold">{msg}</p>
       ) : (
@@ -17,7 +17,7 @@ export function ReportMenu({ kind, target, onClose }: { kind: "post" | "message"
           <legend className="font-bold">Що не так?</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {Object.entries(CONTENT_REASONS).map(([k, v]) => (
-              <button key={k} type="button" className="min-h-10 rounded-full border-2 border-ink bg-white px-3 text-sm font-bold hover:bg-ember"
+              <button key={k} type="button" className="min-h-10 rounded-full border border-line bg-white px-3 text-sm font-semibold hover:bg-ember"
                 onClick={() => start(async () => {
                   const r = await reportContentAction(kind, target, k).catch(() => ({ ok: false, error: "Не вдалося надіслати" }));
                   setMsg(r.ok ? "Дякуємо. Модератори перевірять. Автор не дізнається, хто поскаржився." : r.error ?? "Не вдалося надіслати");
